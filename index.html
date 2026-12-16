@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window & Door App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},keyframes:{waveHand:{'0%,100%':{transform:'rotate(0deg)'},'25%':{transform:'rotate(15deg)'},'50%':{transform:'rotate(-10deg)'},'75%':{transform:'rotate(12deg)'}},twinkle:{'0%,100%':{opacity:'0.75',transform:'scale(0.95)'},'50%':{opacity:'1',transform:'scale(1.12)'}},shakeInput:{'0%,100%':{transform:'translateX(0)'},'25%':{transform:'translateX(-5px)'},'75%':{transform:'translateX(5px)'}},modalPop:{'0%':{opacity:'0',transform:'scale(0.95) translateY(8px)'},'100%':{opacity:'1',transform:'scale(1) translateY(0)'}}},animation:{wave:'waveHand 2.2s ease-in-out infinite',twinkle:'twinkle 2.4s ease-in-out infinite',shake:'shakeInput 0.35s ease-in-out',modalPop:'modalPop 0.25s cubic-bezier(0.16,1,0.3,1) forwards'}}}};
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter','Segoe UI',sans-serif;}
+html{background:#020c1f;height:100%;max-width:100%;overflow-x:hidden;}
+body{background:#eef2f7;padding:15px;max-width:520px;width:100%;margin:auto;padding-bottom:30px;min-height:100vh;overflow-x:hidden;}
+h1{font-size:22px;text-align:center;margin-bottom:15px;color:#1a237e;}
+.card{background:#fff;border-radius:12px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+h3{font-size:18px;color:#333;margin-bottom:12px;border-bottom:2px solid #eee;padding-bottom:5px;display:flex;justify-content:space-between;align-items:center;}
+.row{display:flex;gap:8px;margin-bottom:10px;}
+.row input,.row select,.row textarea{flex:1;padding:12px;border-radius:8px;border:1px solid #ccc;font-size:16px;width:100%;outline:none;}
+.row textarea{height:60px;resize:none;}
+button.action-btn{width:100%;padding:14px;border-radius:8px;border:none;font-size:18px;font-weight:bold;cursor:pointer;margin-bottom:10px;}
+.btn-add{background:#1a237e;color:#fff;}.btn-save{background:#2e7d32;color:#fff;font-size:20px;padding:16px;}.btn-back{background:#555;color:#fff;}
+.category-tabs{display:flex;gap:10px;margin-bottom:15px;}
+.cat-btn{flex:1;padding:12px;font-size:16px;font-weight:bold;background:#fff;color:#555;border:2px solid #ccc;border-radius:10px;cursor:pointer;}
+.cat-btn.active{background:#1a237e;color:#fff;border-color:#1a237e;}
+.diary-paper{background:#fff;border-radius:8px;overflow:hidden;}
+.grand-total-card{background:#e8f5e9;border:2px solid #2e7d32;border-radius:12px;padding:20px;text-align:center;margin-bottom:15px;}
+.grand-total-card h2{color:#2e7d32;font-size:20px;margin-bottom:5px;}
+.grand-total-card .total-number{font-size:36px;font-weight:bold;color:#1b5e20;}
+#editorScreen,#customerPage,#homeScreen,#savedListScreen,#calculatorScreen,#loginScreen,#recycleBinScreen,#pendingListScreen,#attendanceScreen,#workerDetailsScreen,#settingsScreen,#savedWindowsScreen{display:none;}
+.saved-item{background:#fff;padding:15px;border-radius:8px;margin-bottom:10px;box-shadow:0 2px 5px rgba(0,0,0,0.1);border-left:5px solid #1a237e;cursor:pointer;font-size:18px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:1000;justify-content:center;align-items:center;padding:20px;}
+.modal-content{background:#fff;padding:20px;border-radius:12px;width:100%;max-width:400px;box-shadow:0 5px 15px rgba(0,0,0,0.3);text-align:center;animation:popIn 0.25s ease;}
+@keyframes popIn{from{transform:scale(0.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+.modal-content h2{font-size:20px;color:#1a237e;margin-bottom:10px;}
+.modal-content p{font-size:15px;color:#666;margin-bottom:16px;line-height:1.5;}
+.modal-content input{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:16px;margin-bottom:14px;outline:none;}
+.modal-buttons{display:flex;gap:10px;}
+.modal-buttons button{flex:1;padding:13px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;border:none;}
+.btn-cancel{background:#f5f5f5;color:#555;}.btn-create{background:#1a237e;color:#fff;}.btn-danger{background:#d32f2f;color:#fff;}
+#previewImg{width:100%;border-radius:8px;margin-bottom:15px;border:1px solid #ccc;}
+.door-type-btn{flex:1;padding:8px 2px;font-size:11px;font-weight:bold;background:#f0f4ff;border:2px solid #1a237e;color:#1a237e;border-radius:8px;cursor:pointer;white-space:nowrap;}
+.door-type-btn.active{background:#1a237e;color:#fff;}
+#fabMenu{display:none;position:fixed;bottom:20px;right:20px;z-index:999;flex-direction:column;align-items:flex-end;}
+#fabOptions{display:none;flex-direction:column;gap:10px;margin-bottom:15px;}
+.fab-option-btn{background:#fff;color:#1a237e;border:2px solid #1a237e;padding:12px 18px;border-radius:30px;font-weight:bold;font-size:15px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 10px rgba(0,0,0,0.15);cursor:pointer;}
+#fabBtn{width:60px;height:60px;border-radius:50%;background:#1a237e;color:#fff;border:none;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-size:24px;cursor:pointer;display:flex;justify-content:center;align-items:center;}
+.pe-table{width:100%;margin-bottom:15px;border-collapse:collapse;font-size:15px;}
+.pe-table th,.pe-table td{border:1px solid #ddd;padding:10px 5px;text-align:center;}
+.pe-table th{background:#f0f4ff;color:#1a237e;}
+.pe-table td input{width:80px;padding:6px;text-align:right;border:1px solid #ccc;border-radius:4px;font-weight:bold;}
+.pe-table .grand-total-row td{font-weight:bold;font-size:18px;color:#2e7d32;background:#e8f5e9;}
+#summaryCardForShare{position:absolute;left:-9999px;top:-9999px;width:450px;background:#fff;padding:30px;border-radius:15px;border:2px solid #1a237e;}
+
+/* NAVY GLASS THEME OVERRIDES */
+body.home-active,body:has(#homeScreen[style*="block"]),body:has(#settingsScreen[style*="block"]),body:has(#calculatorScreen[style*="block"]),body:has(#savedListScreen[style*="block"]),body:has(#recycleBinScreen[style*="block"]),body:has(#pendingListScreen[style*="block"]),body:has(#customerPage[style*="block"]),body:has(#savedWindowsScreen[style*="block"]),body:has(#attendanceScreen[style*="block"]),body.design-active{padding:0 !important;max-width:440px !important;width:100% !important;margin:0 auto !important;background:#020c1f !important;overflow-x:hidden !important;}
+
+/* BLUEPRINT EDITOR */
+.bp-screen{position:relative;width:100%;height:100vh;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 0%,#0a2a5e 0%,#071c44 46%,#04102a 100%);color:#fff;overflow:hidden;}
+.bp-header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(4,16,38,0.96);border-bottom:1px solid rgba(56,189,248,0.22);flex-shrink:0;}
+.bp-back{width:40px;height:40px;border-radius:999px;border:1px solid rgba(125,211,252,0.35);background:rgba(13,35,71,0.85);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.bp-name-input{flex:1;min-width:0;height:42px;border-radius:11px;border:1.5px solid rgba(125,211,252,0.4);background:rgba(10,26,52,0.72);color:#e2e8f0;font-size:15px;font-weight:600;padding:0 12px;outline:none;}
+.bp-undo-btn{width:40px;height:40px;border-radius:11px;border:1px solid rgba(125,211,252,0.4);background:linear-gradient(180deg,#1a4fa3,#0d295c);color:#dbeafe;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.bp-undo-btn:disabled{opacity:0.38;}
+.bp-tools{display:flex;gap:7px;padding:8px 12px;overflow-x:auto;flex-shrink:0;background:rgba(4,14,34,0.88);border-bottom:1px solid rgba(56,189,248,0.14);scrollbar-width:none;}
+.bp-tools::-webkit-scrollbar{display:none;}
+.bp-tool{flex-shrink:0;display:flex;align-items:center;gap:6px;height:37px;padding:0 12px;border-radius:999px;border:1px solid rgba(125,211,252,0.42);background:linear-gradient(180deg,#143a72 0%,#0c2450 100%);color:#dbeafe;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.bp-tool svg{width:15px;height:15px;}
+.bp-tool.active{background:linear-gradient(90deg,#0ea5e9 0%,#2563eb 100%);border-color:#bae6fd;color:#fff;box-shadow:0 0 16px rgba(56,189,248,0.65);}
+.bp-tool.adjust-btn{border-color:rgba(251,191,36,0.65);background:linear-gradient(180deg,#78350f 0%,#451a03 100%);color:#fef3c7;}
+.bp-tool.adjust-btn.active{background:linear-gradient(90deg,#f59e0b 0%,#d97706 100%);border-color:#fde68a;color:#fff;box-shadow:0 0 18px rgba(245,158,11,0.75);}
+.bp-tool.danger{border-color:rgba(254,202,202,0.5);background:linear-gradient(180deg,#7f1d1d,#5c1010);color:#fecaca;}
+.bp-tool.size-btn{border-color:rgba(34,211,238,0.65);background:linear-gradient(180deg,#0e7490 0%,#155e75 100%);color:#ecfeff;}
+.bp-tool.size-btn.size-12{border-color:rgba(251,191,36,0.75);background:linear-gradient(180deg,#b45309 0%,#78350f 100%);color:#fef3c7;}
+.bp-canvas-wrap{position:relative;flex:1;min-height:0;margin:8px 10px 4px;border-radius:16px;overflow:hidden;border:1px solid rgba(56,189,248,0.42);background:#05152b;}
+.bp-canvas-wrap svg{display:block;width:100%;height:100%;touch-action:none;}
+.bp-zoom{position:absolute;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:center;}
+.bp-zoom button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(125,211,252,0.45);background:rgba(13,35,71,0.85);color:#7dd3fc;font-size:18px;font-weight:800;cursor:pointer;}
+.bp-zoom-pct{font-size:10px;font-weight:700;color:#9fd6f7;}
+.bp-status{flex-shrink:0;text-align:center;font-size:10.5px;color:#8fb4d8;padding:3px 12px 0;}
+.bp-customer-row{flex-shrink:0;padding:4px 12px 0;}
+.bp-customer{width:100%;height:38px;border-radius:10px;border:1px solid rgba(125,211,252,0.3);background:rgba(10,26,52,0.6);color:#e2e8f0;font-size:13px;padding:0 12px;outline:none;}
+.bp-sheet{flex-shrink:0;margin:6px 12px 0;border-radius:14px;border:1px solid rgba(56,189,248,0.42);background:linear-gradient(165deg,#14263f 0%,#0d182a 100%);padding:10px 12px;}
+.bp-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.bp-sheet-title{font-size:13.5px;font-weight:800;color:#7dd3fc;}
+.bp-sheet-head-btns{display:flex;gap:6px;}
+.bp-sheet-row{display:flex;align-items:center;gap:8px;}
+.bp-size-wrap{position:relative;flex:1;min-width:0;}
+.bp-size-input{width:100%;height:42px;border-radius:10px;border:1.5px solid rgba(125,211,252,0.45);background:rgba(30,48,74,0.72);color:#e2e8f0;font-size:15px;font-weight:600;padding:0 54px 0 12px;outline:none;}
+.bp-unit-tag{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:#7dd3fc;pointer-events:none;}
+.bp-mini{height:42px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:700;color:#dbeafe;border:1px solid rgba(125,211,252,0.42);background:linear-gradient(180deg,#17406f,#0d2745);cursor:pointer;white-space:nowrap;}
+.bp-mini.primary{background:linear-gradient(180deg,#0ea5e9,#0369a1);border-color:#7dd3fc;color:#fff;}
+.bp-mini.danger{background:linear-gradient(180deg,#b91c1c,#7f1d1d);color:#fff;}
+.bp-mini.amber{background:linear-gradient(180deg,#b45309,#78350f);border-color:#fbbf24;color:#fffde7;}
+.bp-total-bar{flex-shrink:0;margin:8px 12px 0;border-radius:16px;border:1.5px solid rgba(125,211,252,0.55);background:linear-gradient(90deg,#0a2a5e 0%,#14417f 50%,#0a2a5e 100%);display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:10px;}
+.bp-total-label{font-size:10px;font-weight:800;letter-spacing:.16em;color:#9fd6f7;}
+.bp-total-value{font-size:19px;font-weight:800;color:#fff;text-shadow:0 0 14px rgba(125,211,252,0.85);margin-top:2px;}
+.bp-save-btn{flex-shrink:0;height:50px;margin:8px 12px 12px;border-radius:999px;border:1.5px solid #bae6fd;background:linear-gradient(90deg,#0ea5e9 0%,#3b82f6 55%,#2563eb 100%);color:#fff;font-weight:800;font-size:16px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 0 26px rgba(56,189,248,0.5);cursor:pointer;}
+
+.dialog-box{width:100%;max-width:360px;border-radius:16px;padding:20px;background:linear-gradient(165deg,#172a46 0%,#111f36 55%,#0e1a2e 100%);border:1px solid rgba(56,189,248,0.4);color:#fff;}
+.dialog-box h2{font-size:17px;font-weight:800;margin-bottom:8px;color:#fff;}
+.dialog-box p{font-size:13px;color:#9fb6d0;line-height:1.5;margin-bottom:14px;}
+.dialog-box input{width:100%;height:44px;border-radius:10px;margin-bottom:14px;padding:0 12px;border:1.5px solid rgba(125,211,252,0.45);background:rgba(30,48,74,0.7);color:#e2e8f0;font-size:14px;outline:none;}
+.dlg-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.dlg-cancel{height:44px;border-radius:10px;font-weight:700;font-size:13.5px;color:#7dd3fc;background:rgba(18,34,58,0.7);border:1.5px solid rgba(125,211,252,0.45);cursor:pointer;}
+.dlg-ok{height:44px;border-radius:10px;font-weight:700;font-size:13.5px;color:#fff;background:linear-gradient(90deg,#0ea5e9,#2563eb);border:none;cursor:pointer;}
+.dlg-ok.danger{background:linear-gradient(90deg,#ef4444,#b91c1c);}
+.dlg-mid{height:44px;border-radius:10px;font-weight:700;font-size:12px;color:#fbbf24;background:rgba(60,42,8,0.55);border:1.5px solid rgba(251,191,36,0.5);cursor:pointer;}
+
+/* SETTINGS, CALCULATOR, SAVED LISTS */
+#settingsScreen{position:relative;width:100%;min-height:100vh;color:#fff;background:linear-gradient(180deg,#0b2236 0%,#091929 100%);}
+.settings-header-strip{background:#152536;box-shadow:0 4px 14px rgba(2,10,18,0.45);}
+.frosted-option-row{background:rgba(48,74,95,0.55);border:1.5px solid rgba(186,214,232,0.28);border-radius:16px;cursor:pointer;}
+.settings-footer-strip{background:#122232;border-top:1px solid rgba(148,180,204,0.14);cursor:pointer;}
+
+#calculatorScreen{position:relative;width:100%;min-height:100vh;background:linear-gradient(180deg,#04132b 0%,#092652 52%,#04132b 100%);color:#fff;}
+#calculatorScreen .calc-header-navy{height:60px;padding:0 16px;display:flex;align-items:center;background:linear-gradient(90deg,#092554 0%,#0d3473 100%);border-bottom:1.5px solid rgba(56,189,248,0.42);}
+#calculatorScreen .calc-main{padding:16px 14px 28px;display:flex;flex-direction:column;gap:14px;}
+#calculatorScreen .category-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;}
+#calculatorScreen .cat-btn{height:46px;border-radius:12px;font-size:15.5px;font-weight:600;background:rgba(22,49,86,0.82);border:1.5px solid rgba(58,104,168,0.5);color:#fff;}
+#calculatorScreen .cat-btn.active{background:linear-gradient(90deg,#134287 0%,#1d70cc 100%);border-color:rgba(103,232,249,0.72);font-weight:700;}
+#calculatorScreen .frosted-card,#calculatorScreen .floor-card{background:rgba(18,46,89,0.76);border:1.5px solid rgba(64,112,178,0.52);border-radius:16px;padding:16px;color:#fff;}
+#calculatorScreen .floor-card h3{color:#fff;border:none;margin:0 0 10px 0;padding:0;}
+#calculatorScreen .calc-field{width:100%;height:48px;border-radius:12px;border:1.5px solid rgba(74,121,184,0.48);background:rgba(34,64,110,0.68);padding:0 14px;font-size:15px;color:#fff;outline:none;}
+#calculatorScreen .calc-field option{background:#0d2b59;color:#fff;}
+#calculatorScreen .calc-inputs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+#calculatorScreen .btn-gradient-primary{background:linear-gradient(90deg,#154288 0%,#1d70cc 100%);border:1.5px solid rgba(103,232,249,0.58);color:#fff;height:48px;border-radius:12px;width:100%;font-size:16px;font-weight:700;cursor:pointer;}
+#calculatorScreen .door-type-btn{flex:1;padding:10px 4px;font-size:12px;font-weight:700;background:rgba(34,64,110,0.68);border:1.5px solid rgba(74,121,184,0.48);color:#e0f2fe;border-radius:10px;cursor:pointer;}
+#calculatorScreen .door-type-btn.active{background:linear-gradient(90deg,#134287 0%,#1d70cc 100%);border-color:rgba(103,232,249,0.72);color:#fff;}
+#calculatorScreen .diary-paper{background:rgba(12,34,68,0.65);border:1px solid rgba(74,121,184,0.35);border-radius:12px;padding:6px;}
+#calculatorScreen .item-row{min-height:46px;border-radius:11px;border:1px solid rgba(74,121,184,0.45);background:rgba(34,64,110,0.68);padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+#calculatorScreen .item-row .size-text{font-size:15.5px;font-weight:700;color:#fff;}
+#calculatorScreen .item-row .type-pill{background:rgba(248,113,113,0.22);border:1px solid rgba(252,165,165,0.45);color:#fecaca;font-size:12px;font-weight:600;padding:2px 10px;border-radius:7px;}
+#calculatorScreen .item-row .qty-text{font-size:15.5px;font-weight:800;color:#4ade80;min-width:24px;text-align:right;}
+#calculatorScreen .item-row .item-btn{background:transparent;border:none;cursor:pointer;padding:4px;color:#bae6fd;}
+#calculatorScreen .total-list-row{min-height:44px;border-radius:11px;border:1px solid rgba(74,121,184,0.45);background:rgba(22,49,86,0.75);padding:8px 14px;display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-weight:700;}
+#calculatorScreen #custDisplay{background:rgba(18,46,89,0.76);border:1.5px solid rgba(64,112,178,0.52);border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:14px;color:#fff;cursor:pointer;display:none;}
+#calculatorScreen #custDisplay h3{color:#fff;border-bottom:1px dashed rgba(125,211,252,0.35);padding-bottom:6px;margin-bottom:8px;}
+#calculatorScreen .proj-draw-card{background:rgba(18,46,89,0.76);border:1.5px solid rgba(56,189,248,0.45);border-radius:14px;padding:12px 14px;margin-bottom:14px;color:#fff;}
+#calculatorScreen .proj-draw-preview{width:100%;height:185px;border-radius:10px;overflow:hidden;border:1px solid rgba(56,189,248,0.42);background:#06182f;cursor:pointer;}
+#calculatorScreen .proj-draw-preview svg{width:100%;height:100%;display:block;}
+#calculatorScreen #createOnlyButtons,#calculatorScreen #actionSection{display:flex;flex-direction:column;gap:12px;}
+#calculatorScreen .calc-action-btn,#calculatorScreen #createOnlyButtons .action-btn,#calculatorScreen #actionSection .action-btn{width:100%;height:48px;border-radius:12px;font-size:15.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;background:rgba(13,43,89,0.9);border:1.5px solid rgba(58,106,173,0.6);margin:0;}
+#calculatorScreen #actionSection .btn-save{background:linear-gradient(90deg,#154288 0%,#1d70cc 100%);border-color:rgba(103,232,249,0.58);}
+#calculatorScreen #grandTotalSection{background:linear-gradient(90deg,#092554 0%,#1d70cc 100%);border:1.5px solid rgba(103,232,249,0.72);border-radius:15px;padding:14px;text-align:center;color:#fff;}
+#calculatorScreen #grandTotalSection h2{color:#fff;font-size:15px;margin:0;}
+#calculatorScreen #grandTotalSection .total-number{font-size:28px;font-weight:800;color:#fff;margin-top:6px;}
+
+#savedListScreen,#savedWindowsScreen{position:relative;width:100%;min-height:100vh;background:linear-gradient(180deg,#031636 0%,#06285c 48%,#021129 100%);color:#fff;display:none;}
+.saved-proj-header-wrap,.sw-header-wrap{padding:20px 16px 0;}
+.saved-proj-header-row,.sw-header-row{display:flex;align-items:center;justify-content:space-between;}
+.saved-proj-title,.sw-title{display:flex;align-items:center;gap:12px;}
+.saved-proj-title h1,.sw-title h1{font-size:22px;font-weight:700;color:#fff;margin:0;text-align:left;}
+.saved-proj-settings,.sw-settings{width:40px;height:40px;background:transparent;border:none;color:#fff;cursor:pointer;}
+.saved-proj-main,.sw-main{padding:12px 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1;}
+.sp-search-wrap,.sw-search-wrap{position:relative;}
+.sp-search-wrap svg,.sw-search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:#7dd3fc;pointer-events:none;}
+.sp-search,.sw-search{width:100%;height:44px;border-radius:12px;border:1px solid rgba(125,211,252,0.4);background:rgba(10,26,52,0.65);color:#fff;padding:0 14px 0 36px;font-size:14px;outline:none;}
+.saved-proj-card,.sw-card{background:linear-gradient(180deg, rgba(22,64,128,0.72) 0%, rgba(11,38,82,0.78) 100%);border:1.5px solid rgba(125,211,252,0.34);border-radius:16px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;}
+.saved-proj-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1;}
+.design-preview,.sw-thumb{width:84px;height:68px;border-radius:10px;overflow:hidden;border:1px solid rgba(56,189,248,0.42);background:#06182f;flex-shrink:0;}
+.design-preview svg,.sw-thumb svg{width:100%;height:100%;display:block;}
+.saved-proj-info,.sw-card-info{flex:1;min-width:0;}
+.saved-proj-name,.sw-card-name{font-size:16.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}
+.saved-proj-meta,.sw-meta{font-size:11.5px;color:#9fc7ec;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.saved-proj-del,.sw-del{background:transparent;border:none;cursor:pointer;color:#f87171;padding:6px;font-size:20px;}
+.recycle-bin-btn{background:linear-gradient(90deg,#092454 0%,#1856a3 100%);border:1.5px solid rgba(125,211,252,0.38);border-radius:15px;min-height:54px;width:100%;color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:4px;}
+.sw-tabs{display:flex;gap:10px;margin-top:10px;}
+.sw-tab{flex:1;height:44px;border-radius:12px;border:1.5px solid rgba(125,211,252,0.35);background:rgba(10,28,58,0.65);color:#9fc7ec;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+.sw-tab.active{background:linear-gradient(90deg,#0ea5e9,#2563eb);border-color:#bae6fd;color:#fff;}
+.soon-badge{font-size:9px;font-weight:800;color:#fbbf24;border:1px solid rgba(251,191,36,0.5);border-radius:999px;padding:2px 6px;}
+.sw-empty,.saved-empty{text-align:center;color:#94a3b8;font-size:13.5px;padding:26px 14px;border:1px dashed rgba(125,211,252,0.35);border-radius:16px;}
+.sw-coming-soon{text-align:center;padding:40px 20px;border-radius:18px;border:1px dashed rgba(125,211,252,0.4);background:rgba(13,30,51,0.55);}
+.sw-mini{height:34px;padding:0 12px;border-radius:9px;font-size:11.5px;font-weight:700;border:1px solid rgba(125,211,252,0.42);background:#0d2745;color:#dbeafe;cursor:pointer;}
+.sw-mini.primary{background:#0284c7;color:#fff;}.sw-mini.danger{background:#991b1b;color:#fff;}
+.sw-back-list{height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(125,211,252,0.4);background:rgba(13,35,71,0.8);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;}
+.sw-recycle-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:#9fc7ec;}
+
+#recycleBinScreen,#pendingListScreen,#customerPage{position:relative;width:100%;min-height:100vh;background:linear-gradient(180deg,#04132b 0%,#092652 55%,#04132b 100%);color:#fff;}
+.recycle-bin-glass-card,.payment-slate-card,.customer-details-shell{background:rgba(18,46,89,0.76);border:1.5px solid rgba(125,211,252,0.34);border-radius:18px;}
+.recycle-project-row{background:rgba(16,48,94,0.78);border:1.25px solid rgba(125,211,252,0.28);border-radius:13px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.btn-restore-pill{background:#15803d;border:none;color:#fff;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+.btn-perm-del-pill{background:#b91c1c;border:none;color:#fff;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+.navy-field-box{background:rgba(16,46,92,0.7);border:1.5px solid rgba(125,211,252,0.28);}
+.cust-input,.cust-textarea{width:100%;height:100%;background:transparent;border:none;outline:none;color:#fff;font-size:15.5px;resize:none;}
+.cust-input::placeholder,.cust-textarea::placeholder{color:rgba(219,234,254,0.6);}
+.royal-save-details-btn,.back-home-gradient{background:linear-gradient(90deg,#0a2d6b 0%,#1858bd 100%);border:1.5px solid rgba(125,211,252,0.52);cursor:pointer;}
+#addWorkerModal{position:fixed !important;inset:0 !important;background:rgba(2,10,26,0.78) !important;z-index:1200 !important;padding:16px !important;}
+.add-worker-card{width:100%;max-width:400px;background:#0f2b5a;border:1.5px solid rgba(125,211,252,0.44);border-radius:22px;padding:20px 18px;color:#fff;}
+.worker-input-box{width:100%;height:50px;border-radius:13px;padding:0 14px;display:flex;align-items:center;gap:10px;background:rgba(7,23,52,0.88);border:1.5px solid rgba(125,211,252,0.28);margin-bottom:10px;}
+.worker-input-box input{flex:1;background:transparent !important;border:none !important;color:#fff !important;margin:0 !important;padding:0 !important;outline:none;}
+.btn-worker-cancel{height:46px;border-radius:12px;border:1.5px solid rgba(148,163,184,0.34);background:#1b355c;color:#dbeafe;font-weight:600;cursor:pointer;}
+.btn-worker-save{height:46px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;}
+.msg-chip{flex-shrink:0;padding:7px 13px;border-radius:999px;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;font-size:12.5px;font-weight:600;cursor:pointer;}
+.msg-chip.active{background:#1a237e;border-color:#1a237e;color:#fff;}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:80vh;text-align:center;padding:20px;">
+  <h1 style="color:#1a237e;font-size:28px;margin-bottom:10px;">🪟 Window & Door App</h1>
+  <p style="color:#666;margin-bottom:30px;">Save your data to cloud. Data stays safe even after app uninstall.</p>
+  <button onclick="loginWithGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:2px solid #ccc;padding:14px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;width:100%;">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="24" height="24" alt="Google"> Sign in with Google
+  </button>
+  <div style="margin-top:20px;"><button onclick="goHome()" style="background:none;border:none;color:#666;text-decoration:underline;cursor:pointer;">Skip Login (Offline Mode)</button></div>
+</div>
+
+<!-- HOME SCREEN -->
+<div id="homeScreen">
+<div class="relative w-full min-h-screen overflow-hidden flex flex-col justify-between bg-[radial-gradient(circle_at_50%_18%,#0f357a_0%,#08204d_48%,#031029_100%)] text-white">
+  <div class="relative z-10 flex-1 flex flex-col">
+    <header class="pt-6 pb-3 px-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-white/10 border border-sky-300/30 flex items-center justify-center text-2xl">🏠</div>
+          <div>
+            <h1 class="text-[21px] font-bold text-white" style="margin:0;color:#fff;text-align:left;">Window &amp; Door App</h1>
+            <p class="text-[12.5px] text-blue-100/90 mt-0.5">Plan • Design • Manage</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+        <button type="button" onclick="openNotifications()" aria-label="Notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-white cursor-pointer relative" style="background:transparent;border:none;"><i class="fas fa-bell text-2xl"></i><span id="notifBadge" style="display:none;position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:999px;align-items:center;justify-content:center;padding:0 4px;">0</span></button>
+        <button type="button" onclick="openSettingsPage()" aria-label="Settings" class="w-11 h-11 rounded-full flex items-center justify-center text-white cursor-pointer" style="background:transparent;border:none;"><i class="fas fa-cog text-2xl"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="px-4 flex flex-col gap-4">
+      <section class="relative h-[88px] rounded-2xl border border-sky-300/25 bg-gradient-to-r from-[#132d5e]/90 via-[#1a3e7a]/85 to-[#15356b]/90 px-4 flex items-center gap-3">
+        <div class="text-[32px] animate-wave">👋</div>
+        <div>
+          <h2 class="text-[16.5px] font-bold text-white">Welcome Back!</h2>
+          <p class="text-[11.5px] text-blue-100/85">Manage your projects and business easily</p>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-2 gap-3.5">
+        <button type="button" onclick="showCreateList()" class="h-[136px] rounded-2xl p-4 flex flex-col items-center justify-center text-center border border-blue-300/30 bg-gradient-to-b from-[#1a4fa3] to-[#0d295c] active:scale-[0.97] cursor-pointer">
+          <div class="w-12 h-12 rounded-[13px] bg-white text-[#133b7d] flex items-center justify-center text-2xl font-bold mb-2">＋</div>
+          <span class="text-[14.5px] font-bold text-white leading-tight">Create<br>New Project</span>
+        </button>
+
+        <button type="button" onclick="openSavedList()" class="h-[136px] rounded-2xl p-4 flex flex-col items-center justify-center text-center border border-sky-300/30 bg-gradient-to-b from-[#1d63ab] to-[#0f3463] active:scale-[0.97] cursor-pointer">
+          <div class="text-4xl mb-2">📁</div>
+          <span class="text-[14.5px] font-bold text-white leading-tight">Saved<br>Projects</span>
+        </button>
+
+        <button type="button" onclick="openPendingList()" class="h-[136px] rounded-2xl p-4 flex flex-col items-center justify-center text-center border border-teal-200/35 bg-gradient-to-b from-[#1e7b94] to-[#114259] active:scale-[0.97] cursor-pointer">
+          <div class="text-4xl mb-2">💸</div>
+          <span class="text-[14.5px] font-bold text-white leading-tight">Pending<br>Payments</span>
+        </button>
+
+        <button type="button" onclick="openAttendanceList()" class="h-[136px] rounded-2xl p-4 flex flex-col items-center justify-center text-center border border-blue-300/30 bg-gradient-to-b from-[#1a54a8] to-[#0d2b5e] active:scale-[0.97] cursor-pointer">
+          <div class="text-4xl mb-2">👷</div>
+          <span class="text-[14.5px] font-bold text-white leading-tight">Worker<br>Attendance</span>
+        </button>
+
+        <button type="button" onclick="document.getElementById('createWindowModal').style.display='flex'" class="h-[136px] rounded-2xl p-4 flex flex-col items-center justify-center text-center border border-blue-300/30 bg-gradient-to-b from-[#1a4fa3] to-[#0d295c] active:scale-[0.97] cursor-pointer">
+          <div class="w-12 h-12 rounded-[13px] bg-white text-[#133b7d] flex items-center justify-center text-2xl mb-2">🪟</div>
+          <span class="text-[14.5px] font-bold text-white leading-tight">Create<br>Window</span>
+        </button>
+
+        <button type="button" onclick="openSavedWindows()" class="h-[136px] rounded-2xl p-4 flex flex-col items-center justify-center text-center border border-blue-300/30 bg-gradient-to-b from-[#1a4fa3] to-[#0d295c] active:scale-[0.97] cursor-pointer">
+          <div class="w-12 h-12 rounded-[13px] bg-white text-[#133b7d] flex items-center justify-center text-2xl mb-2">📐</div>
+          <span class="text-[14.5px] font-bold text-white leading-tight">Saved<br>Windows</span>
+        </button>
+      </section>
+
+      <section class="rounded-2xl py-3 px-4 border border-sky-200/25 bg-[#16305c]/80 text-center">
+        <p class="text-[13px] text-white/90">Designed &amp; Developed by</p>
+        <div class="flex items-center justify-center gap-1.5 mt-0.5">
+          <span class="text-[20px] font-extrabold text-[#f3dca0]">Sahil</span>
+          <span class="animate-twinkle text-amber-300">✦</span>
+        </div>
+      </section>
+
+      <div class="flex justify-center">
+        <button type="button" onclick="logoutUser()" class="w-[72%] max-w-[295px] h-[50px] rounded-full border border-white/80 bg-[#081d45]/85 flex items-center justify-center gap-3 cursor-pointer">
+          <i class="fas fa-sign-out-alt text-red-400"></i>
+          <span class="text-[16px] font-bold text-white">Logout</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <nav class="w-full h-[76px] mt-6 bg-[#071c42] border-t border-sky-400/30 flex items-center justify-center">
+    <button type="button" onclick="goHome()" aria-label="Home" class="w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer" style="background:transparent;border:none;">
+      <div class="grid grid-cols-2 gap-[3px]"><span class="w-3 h-3 bg-white rounded-[1.5px]"></span><span class="w-3 h-3 bg-white rounded-[1.5px]"></span><span class="w-3 h-3 bg-white rounded-[1.5px]"></span><span class="w-3 h-3 bg-white rounded-[1.5px]"></span></div>
+    </button>
+  </nav>
+</div>
+</div>
+
+<!-- SETTINGS SCREEN -->
+<div id="settingsScreen">
+  <div class="relative w-full min-h-screen flex flex-col justify-between">
+    <div>
+      <header class="settings-header-strip w-full h-[64px] px-4 flex items-center gap-4">
+        <button type="button" onclick="goBack()" style="background:transparent;border:none;color:#fff;cursor:pointer;"><i class="fas fa-arrow-left text-xl"></i></button>
+        <h1 style="margin:0;color:#fff;font-size:21px;font-weight:700;">Settings</h1>
+      </header>
+      <main class="px-4 pt-6 pb-8 flex flex-col gap-4">
+        <div onclick="openSettingOption('Account')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">👤 Account</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+        <div onclick="openSettingOption('Cloud Sync')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">☁️ Cloud Sync</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+        <div onclick="openSettingOption('Default Rates')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">🧾 Default Rates</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+        <div onclick="openSettingOption('Backup / Restore')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">💾 Backup / Restore</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+        <div onclick="openSettingOption('Notifications')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">🔔 Notifications</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+        <div onclick="openSettingOption('Messages')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">💬 Messages</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+        <div onclick="openSettingOption('Worker App')" class="frosted-option-row w-full min-h-[64px] px-4 flex items-center justify-between"><span class="text-[17px] font-medium">👷 Worker App (Connect)</span><i class="fas fa-chevron-right text-slate-300"></i></div>
+      </main>
+    </div>
+    <footer onclick="goHome()" class="settings-footer-strip w-full h-[62px] flex items-center justify-center text-[17px] font-semibold">⬅️ Back to Home</footer>
+  </div>
+</div>
+
+<!-- ATTENDANCE SCREENS -->
+<div id="attendanceScreen" style="padding:15px;">
+  <h1 style="color:#fff;">👷 Worker Attendance</h1>
+  <button class="action-btn btn-add" onclick="openAddWorkerModal()">➕ Add New Worker</button>
+  <div id="workerList" style="margin-bottom:15px;"></div>
+  <button class="action-btn btn-back" onclick="goHome()">⬅️ Back to Home</button>
+</div>
+
+<div id="workerDetailsScreen">
+  <h1 id="workerNameTitle" style="font-size:20px;">👷 Worker Details</h1>
+  <div class="card" style="padding:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <button onclick="changeMonth(-1)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#1a237e;"><i class="fas fa-chevron-left"></i></button>
+      <h3 id="currentMonthYear" style="margin:0;border:none;padding:0;font-size:16px;">Month Year</h3>
+      <button onclick="changeMonth(1)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#1a237e;"><i class="fas fa-chevron-right"></i></button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:12px;font-weight:bold;margin-bottom:5px;color:#666;">
+      <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+    </div>
+    <div id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;"></div>
+  </div>
+  <div class="card" style="background:#f0f4ff;border:2px solid #1a237e;">
+    <h3 style="color:#1a237e;border:none;padding:0;margin-bottom:10px;">📊 Month Summary</h3>
+    <div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:5px;">
+      <span>Present: <span style="color:#2e7d32;" id="sumPresent">0</span></span>
+      <span>Absent: <span style="color:#c62828;" id="sumAbsent">0</span></span>
+      <span>Half Day: <span style="color:#ff9800;" id="sumHalf">0</span></span>
+    </div>
+    <div style="font-weight:bold;font-size:14px;color:#555;margin-top:10px;padding-top:10px;border-top:1px dashed #ccc;display:flex;justify-content:space-between;align-items:center;">
+      <span>Daily Wage:</span>
+      <div style="display:flex;align-items:center;gap:10px;"><span>₹<span id="sumWage">0</span></span><button onclick="openEditWageModal()" style="background:#ff9800;color:white;border:none;padding:4px 8px;border-radius:4px;font-size:12px;cursor:pointer;">✏️ Edit</button></div>
+    </div>
+    <div style="font-weight:bold;font-size:14px;color:#2e7d32;display:flex;justify-content:space-between;margin-top:5px;"><span>Total Earning:</span> <span>₹<span id="sumEarning">0</span></span></div>
+    <div style="font-weight:bold;font-size:14px;color:#c62828;display:flex;justify-content:space-between;margin-top:5px;"><span>(-) Total Advance:</span> <span>₹<span id="sumAdvance">0</span></span></div>
+    <div style="font-weight:bold;font-size:18px;color:#1a237e;display:flex;justify-content:space-between;margin-top:10px;padding-top:5px;border-top:2px solid #1a237e;"><span>Net Payable:</span> <span>₹<span id="sumNetPayable">0</span></span></div>
+  </div>
+  <button class="action-btn" style="background:#25D366;color:white;" onclick="shareWorkerSummaryWA()">💬 Send Update on WhatsApp</button>
+  <button class="action-btn btn-back" onclick="openAttendanceList()">⬅️ Back to Workers List</button>
+</div>
+
+<!-- MODALS -->
+<div id="addWorkerModal" class="modal-overlay">
+  <div class="add-worker-card">
+    <div class="add-worker-header"><span style="font-size:24px;">👷</span><h2 style="margin:0;font-size:19px;font-weight:700;">Add New Worker</h2></div>
+    <div class="worker-input-box"><i class="fa-solid fa-user text-slate-400"></i><input type="text" id="newWorkerName" placeholder="Worker Name" autocomplete="off"></div>
+    <div class="worker-input-box"><i class="fa-solid fa-phone text-slate-400"></i><input type="tel" id="newWorkerMobile" placeholder="Mobile Number (WhatsApp)" autocomplete="off"></div>
+    <div class="worker-input-box"><span class="text-slate-400 font-bold">₹</span><input type="number" id="newWorkerWage" placeholder="Daily Wage (₹)" autocomplete="off"></div>
+    <div class="grid grid-cols-2 gap-3 mt-4">
+      <button type="button" onclick="closeModal('addWorkerModal')" class="btn-worker-cancel">Cancel</button>
+      <button type="button" onclick="saveNewWorker()" class="btn-worker-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="editWageModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2>Edit Daily Wage</h2>
+    <input type="number" id="editWorkerWageInput" placeholder="New Daily Wage (₹)" autocomplete="off">
+    <div class="modal-buttons"><button onclick="closeModal('editWageModal')" class="btn-cancel">Cancel</button><button onclick="saveEditedWage()" class="btn-create">Save</button></div>
+  </div>
+</div>
+
+<div id="markAttendanceModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 id="markDateTitle">Update Attendance</h2>
+    <div class="row" style="margin-bottom:15px;">
+      <button class="cat-btn" id="btnStatusP" onclick="setAttendanceStatus('P')" style="border-color:#2e7d32;color:#2e7d32;">Present</button>
+      <button class="cat-btn" id="btnStatusA" onclick="setAttendanceStatus('A')" style="border-color:#c62828;color:#c62828;">Absent</button>
+      <button class="cat-btn" id="btnStatusH" onclick="setAttendanceStatus('H')" style="border-color:#ff9800;color:#ff9800;">Half Day</button>
+    </div>
+    <input type="number" id="dailyAdvance" placeholder="Advance Amount (₹)" autocomplete="off">
+    <input type="text" id="dailyRemark" placeholder="Remark (Optional)" autocomplete="off">
+    <div class="modal-buttons"><button onclick="closeModal('markAttendanceModal')" class="btn-cancel">Cancel</button><button onclick="saveDailyAttendance()" class="btn-create">Save</button></div>
+  </div>
+</div>
+
+<div id="notificationsModal" class="modal-overlay">
+  <div class="modal-content" style="text-align:left;border-top:5px solid #1a237e;max-width:440px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;color:#1a237e;">🔔 Notifications <span id="notifModalCount" style="font-size:12px;color:#8896aa;font-weight:500;"></span></h2>
+      <button type="button" onclick="closeModal('notificationsModal')" style="background:none;border:none;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <button type="button" onclick="markAllNotifsRead()" style="flex:1;padding:9px;border-radius:8px;border:1px solid #1a237e;background:#eef4ff;color:#1a237e;font-weight:600;font-size:13px;cursor:pointer;">✓ Mark all read</button>
+      <button type="button" onclick="clearAllNotifs()" style="flex:1;padding:9px;border-radius:8px;border:1px solid #d32f2f;background:#ffebee;color:#d32f2f;font-weight:600;font-size:13px;cursor:pointer;">🗑 Clear all</button>
+    </div>
+    <div id="notificationsList" style="max-height:55vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div id="messagesModal" class="modal-overlay">
+  <div class="modal-content" style="text-align:left;border-top:5px solid #1a237e;max-width:440px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h2 id="msgThreadTitle" style="margin:0;color:#1a237e;">💬 Messages</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" id="msgWhatsAppBtn" style="display:none;background:#25D366;color:#fff;border:none;padding:6px 10px;border-radius:8px;cursor:pointer;"><i class="fab fa-whatsapp"></i></button>
+        <button type="button" onclick="closeModal('messagesModal')" style="background:none;border:none;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div id="msgWorkerBar" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;border-bottom:1px solid #e2e8f0;margin-bottom:10px;"></div>
+    <div id="msgThread" style="max-height:42vh;overflow-y:auto;display:flex;flex-direction:column;padding:4px 2px;"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <input type="text" id="msgInput" placeholder="Message likhein..." autocomplete="off" style="flex:1;padding:11px;border:1px solid #ccc;border-radius:10px;font-size:14px;outline:none;">
+      <button type="button" onclick="sendOwnerMessage()" style="background:#1a237e;color:#fff;border:none;padding:0 16px;border-radius:10px;font-size:16px;cursor:pointer;"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- PENDING PAYMENTS -->
+<div id="pendingListScreen">
+  <div class="w-full min-h-screen flex flex-col">
+    <header class="pt-5 pb-2 px-4 flex items-center justify-between">
+      <h1 style="margin:0;color:#fff;font-size:21px;font-weight:700;">💸 Pending Payments</h1>
+      <button type="button" onclick="openSettingsPage()" style="background:transparent;border:none;color:#fff;cursor:pointer;"><i class="fas fa-cog text-xl"></i></button>
+    </header>
+    <main class="px-4 pt-3 pb-6 flex flex-col gap-3.5 flex-1">
+      <div id="pendingProjectsList" class="flex flex-col gap-3.5"></div>
+      <button type="button" class="back-home-gradient w-full min-h-[52px] rounded-[15px] text-white font-bold text-[17px]" onclick="goHome()">⬅️ Back to Home</button>
+    </main>
+  </div>
+</div>
+
+<div id="imagePreviewModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2>📸 Image Ready</h2>
+    <p style="color:#d32f2f;font-weight:bold;font-size:14px;">Long press on image and tap "Save Image".</p>
+    <div style="border:3px dashed #1a237e;padding:5px;border-radius:8px;margin-bottom:15px;"><img id="previewImg" src="" alt="Preview"></div>
+    <button onclick="closeModal('imagePreviewModal')" class="btn-create" style="width:100%;">Close</button>
+  </div>
+</div>
+
+<div id="projectNameModal" class="modal-overlay">
+  <div class="w-full max-w-[440px] rounded-[18px] overflow-hidden border border-blue-400/35 bg-[#122038] text-white p-6">
+    <div class="flex justify-between items-center mb-3"><h2 id="modalHeading" style="margin:0;font-size:20px;font-weight:700;color:#fff;">Create New Project</h2><button type="button" onclick="closeModal('projectNameModal')" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button></div>
+    <div id="pnInputWrapper" class="rounded-[12px] border border-sky-200/35 bg-[#1e304a] px-4 py-3 mb-5">
+      <label for="newProjectNameInput" style="display:block;font-size:12px;color:#7dd3fc;margin-bottom:4px;">Project Name</label>
+      <input type="text" id="newProjectNameInput" placeholder="e.g. Sahil Villa" autocomplete="off" style="width:100%;background:transparent;border:none;color:#fff;outline:none;font-size:16px;margin:0;padding:0;" />
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <button type="button" id="btnCancelProject" class="h-[46px] rounded-[11px] border border-sky-400/55 bg-[#12223a] text-white font-semibold cursor-pointer">Cancel</button>
+      <button type="button" onclick="confirmCreateProject()" class="h-[46px] rounded-[11px] bg-gradient-to-r from-sky-400 to-blue-600 text-white font-semibold cursor-pointer" style="border:none;">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal-overlay"><div class="modal-content"><h2 id="confirmTitle">Confirm</h2><p id="confirmMsg">Are you sure?</p><div class="modal-buttons"><button id="btnCancelConfirm" class="btn-cancel">Cancel</button><button id="confirmBtn" class="btn-danger">OK</button></div></div></div>
+<div id="appAlertModal" class="modal-overlay"><div class="modal-content" style="border-top:5px solid #c62828;"><h2 id="appAlertTitle" style="color:#c62828;">⚠️ Alert</h2><p id="appAlertMsg" style="font-weight:bold;color:#333;"></p><div class="modal-buttons"><button onclick="closeModal('appAlertModal')" class="btn-create" style="width:100%;">OK, Got it</button></div></div></div>
+<div id="settingsOptionModal" class="modal-overlay"><div class="modal-content" style="text-align:left;border-top:5px solid #1a237e;"><h2 id="settingsOptionTitle" style="color:#1a237e;">Settings</h2><div id="settingsOptionBody" style="font-size:14px;color:#334155;margin-bottom:16px;"></div><div class="modal-buttons"><button type="button" onclick="closeModal('settingsOptionModal')" class="btn-cancel">Close</button><button type="button" id="settingsOptionActionBtn" class="btn-create">OK</button></div></div></div>
+<div id="priceEstimateModal" class="modal-overlay"><div class="modal-content" style="max-width:450px;"><h2 style="color:#2e7d32;">💰 Price Estimate</h2><div id="peTableContainer"></div><div class="modal-buttons"><button onclick="savePriceEstimate()" class="btn-create" style="width:100%;background:#2e7d32;">Save</button></div></div></div>
+
+<div id="editItemModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 id="editModalTitle">Edit Item</h2>
+    <div class="row"><input type="number" id="editW" placeholder="Width"><input type="number" id="editH" placeholder="Height"></div>
+    <div id="editWindowInputs" class="row"><input type="number" id="editD" placeholder="D (Design)"><input type="number" id="editJ" placeholder="J (Jaali)"></div>
+    <div id="editDoorInputs" style="display:none;"><div class="row"><button class="door-type-btn" id="editTypeMain" onclick="selectEditDoorType('Main', event)">Main</button><button class="door-type-btn" id="editTypeBath" onclick="selectEditDoorType('Bathroom', event)">Bathroom</button><button class="door-type-btn" id="editTypeRoom" onclick="selectEditDoorType('Room', event)">Room</button><button class="door-type-btn" id="editTypeJaali" onclick="selectEditDoorType('Jaali', event)">Jaali</button><button class="door-type-btn" id="editTypeSlide" onclick="selectEditDoorType('Slide', event)">Slide</button></div></div>
+    <div class="modal-buttons" style="margin-top:15px;"><button onclick="closeModal('editItemModal')" class="btn-cancel">Cancel</button><button onclick="saveEditItem()" class="btn-create">Save</button></div>
+  </div>
+</div>
+
+<!-- SAVED PROJECTS -->
+<div id="savedListScreen">
+  <div class="w-full min-h-screen flex flex-col">
+    <header class="saved-proj-header-wrap">
+      <div class="saved-proj-header-row">
+        <div class="saved-proj-title"><span class="text-3xl">📁</span><h1>Saved Projects</h1></div>
+        <button type="button" onclick="openSettingsPage()" class="saved-proj-settings" aria-label="Settings"><i class="fas fa-cog text-xl"></i></button>
+      </div>
+    </header>
+    <main class="saved-proj-main">
+      <div class="sp-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" id="spSearch" class="sp-search" placeholder="Search project or customer name..." autocomplete="off" oninput="renderSavedProjectsList(this.value)">
+      </div>
+      <div id="savedProjectsList" class="flex flex-col gap-3"></div>
+      <button class="recycle-bin-btn" onclick="openRecycleBin()">🗑️ Recycle Bin</button>
+    </main>
+    <footer class="w-full h-[74px] bg-[#061d45] border-t border-sky-400/30 flex items-center justify-center mt-auto">
+      <button onclick="goHome()" class="w-11 h-11 flex items-center justify-center cursor-pointer" style="background:transparent;border:none;">
+        <div class="grid grid-cols-2 gap-[3px]"><span class="w-3 h-3 bg-white rounded-[1.5px]"></span><span class="w-3 h-3 bg-white rounded-[1.5px]"></span><span class="w-3 h-3 bg-white rounded-[1.5px]"></span><span class="w-3 h-3 bg-white rounded-[1.5px]"></span></div>
+      </button>
+    </footer>
+  </div>
+</div>
+
+<!-- RECYCLE BIN -->
+<div id="recycleBinScreen">
+  <div class="w-full min-h-screen flex flex-col justify-between">
+    <div>
+      <header class="pt-4 pb-2 px-4 flex items-center justify-between">
+        <button type="button" onclick="goBack()" style="background:transparent;border:none;color:#fff;cursor:pointer;display:flex;align-items:center;gap:10px;"><i class="fas fa-chevron-left text-xl"></i><span class="text-[20px] font-bold">Recycle Bin</span></button>
+        <button type="button" onclick="openRecycleBin(); showToast('Refreshed!');" style="background:transparent;border:none;color:#fff;cursor:pointer;"><i class="fas fa-sync-alt"></i></button>
+      </header>
+      <main class="px-4 pt-3 pb-6">
+        <section class="recycle-bin-glass-card p-4 flex flex-col gap-3">
+          <div><h2 style="margin:0;font-size:18px;font-weight:700;">🗑️ Recycle Bin</h2><p style="margin:2px 0 0 0;font-size:12.5px;color:#a5c4e8;">Deleted projects stay here for 30 days</p></div>
+          <div id="recycleBinList" class="flex flex-col gap-2.5"></div>
+        </section>
+      </main>
+    </div>
+    <footer class="h-[74px] flex items-center justify-center"><button type="button" onclick="goHome()" class="w-11 h-11 rounded-xl bg-[#0b2b63] border border-sky-400/50 flex items-center justify-center cursor-pointer"><div class="grid grid-cols-2 gap-[3px]"><span class="w-3 h-3 bg-white"></span><span class="w-3 h-3 bg-white"></span><span class="w-3 h-3 bg-white"></span><span class="w-3 h-3 bg-white"></span></div></button></footer>
+  </div>
+</div>
+
+<!-- CALCULATOR -->
+<div id="calculatorScreen">
+  <header class="calc-header-navy">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button type="button" onclick="goBack()" style="background:transparent;border:none;color:#fff;cursor:pointer;"><i class="fas fa-chevron-left text-lg"></i></button>
+        <h1 id="mainTitle" style="font-size:19px;font-weight:700;color:#fff;margin:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Windows - Fg</h1>
+      </div>
+      <button type="button" onclick="openSettingsPage()" style="background:transparent;border:none;color:#fff;cursor:pointer;"><i class="fas fa-cog text-xl"></i></button>
+    </div>
+  </header>
+  <main class="calc-main">
+    <div class="category-tabs" id="categoryTabs">
+      <button class="cat-btn active" id="tab-windows" onclick="switchCategory('windows')">🪟 Windows</button>
+      <button class="cat-btn" id="tab-doors" onclick="switchCategory('doors')">🚪 Doors</button>
+    </div>
+
+    <section class="frosted-card" id="inputCard">
+      <h3 id="inputCardTitle" style="margin:0 0 12px 0;font-size:17px;font-weight:700;color:#fff;border:none;">Add New Window</h3>
+      <div style="margin-bottom:12px;"><select id="floorSelect" class="calc-field"></select></div>
+      <div class="calc-inputs-grid"><input type="number" id="width" class="calc-field" placeholder="Width"><input type="number" id="height" class="calc-field" placeholder="Height"></div>
+      <div id="windowInputs"><div class="calc-inputs-grid"><input type="number" id="design" class="calc-field" placeholder="D (Design)"><input type="number" id="jaali" class="calc-field" placeholder="J (Jaali)"></div></div>
+      <div id="doorInputs" style="display:none;"><p style="font-size:13.5px;font-weight:700;margin:0 0 8px 0;">Select Door Type:</p><div style="display:flex;gap:6px;margin-bottom:12px;"><button class="door-type-btn active" id="typeMain" onclick="selectDoorType('Main', event)">Main</button><button class="door-type-btn" id="typeBath" onclick="selectDoorType('Bathroom', event)">Bathroom</button><button class="door-type-btn" id="typeRoom" onclick="selectDoorType('Room', event)">Room</button><button class="door-type-btn" id="typeJaali" onclick="selectDoorType('Jaali', event)">Jaali</button><button class="door-type-btn" id="typeSlide" onclick="selectDoorType('Slide', event)">Slide</button></div></div>
+      <button onclick="addWindow()" class="btn-gradient-primary">➕ Add Item</button>
+    </section>
+
+    <div id="captureArea">
+      <div id="custDisplay"></div>
+      <div id="projectDrawingCard" class="proj-draw-card" style="display:none;"></div>
+      <div id="floorsContainer" class="flex flex-col gap-3"></div>
+    </div>
+
+    <div id="createOnlyButtons">
+      <button class="action-btn" onclick="addNextFloor()">➕ Add Next Floor</button>
+      <button class="action-btn" id="quickDesignBtn" onclick="openDesignPage()">🎨 Design Draw / View</button>
+    </div>
+
+    <div id="viewModeControls" style="display:none;flex-direction:column;gap:10px;">
+      <button class="calc-action-btn" onclick="openDesignPage()">🎨 View / Edit Drawing</button>
+      <button class="calc-action-btn" onclick="openCustomerPage()">👤 Edit Customer &amp; Payment</button>
+      <button class="calc-action-btn" onclick="toggleProjectEditMode()">✏️ Edit Window / Door Items</button>
+    </div>
+
+    <div class="grand-total-card" id="grandTotalSection" style="display:none;"><h2 id="grandTotalTitle">🏢 Total All Windows</h2><div class="total-number" id="grandTotalCount">0</div></div>
+    <div id="actionSection" style="display:none;">
+      <button class="action-btn" id="downloadBtn" onclick="downloadImage()">📸 Save Image</button>
+      <button class="action-btn btn-save" id="saveProjectBtn" onclick="saveAndGoSavedList()">💾 Save Project</button>
+    </div>
+  </main>
+</div>
+
+<div id="fabMenu">
+  <div id="fabOptions">
+    <button class="fab-option-btn" onclick="openCustomerPage()"><i class="fas fa-user" style="color:#e91e63;"></i> Customer &amp; Payment</button>
+    <button class="fab-option-btn" onclick="openDesignPage()"><i class="fas fa-palette" style="color:#9c27b0;"></i> View / Edit Drawing</button>
+    <button class="fab-option-btn" onclick="openPriceEstimate()"><i class="fas fa-calculator" style="color:#2196F3;"></i> Price Estimate</button>
+    <button class="fab-option-btn" onclick="downloadImage()"><i class="fas fa-camera" style="color:#ff9800;"></i> Save Image</button>
+    <button class="fab-option-btn" onclick="copyForAI()"><i class="fas fa-copy" style="color:#4caf50;"></i> Copy for AI</button>
+  </div>
+  <button id="fabBtn" onclick="toggleFab()"><i class="fas fa-bars" id="fabIcon"></i></button>
+</div>
+
+<!-- CREATE WINDOW MODAL -->
+<div id="createWindowModal" class="modal-overlay">
+  <div class="w-full max-w-[440px] rounded-[18px] overflow-hidden border border-blue-400/35 bg-[#122038] text-white p-6">
+    <div class="flex justify-between items-center mb-3"><h2 style="margin:0;font-size:20px;font-weight:700;color:#fff;">Create New Window</h2><button type="button" onclick="document.getElementById('createWindowModal').style.display='none'" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button></div>
+    <div onclick="document.getElementById('newWindowNameInput').focus()" class="rounded-[12px] border border-sky-200/35 bg-[#1e304a] px-4 py-3 mb-5 cursor-text">
+      <label for="newWindowNameInput" style="display:block;font-size:12px;color:#60a5fa;margin-bottom:4px;">Window Name</label>
+      <input type="text" id="newWindowNameInput" placeholder="e.g. 4 Panel Window" autocomplete="off" style="width:100%;background:transparent;border:none;color:#fff;outline:none;font-size:16px;margin:0;padding:0;" />
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <button type="button" onclick="document.getElementById('createWindowModal').style.display='none'" class="h-[46px] rounded-[11px] border border-sky-400/55 bg-[#12223a] text-[#7dd3fc] font-semibold cursor-pointer">Cancel</button>
+      <button type="button" onclick="createWindow()" class="h-[46px] rounded-[11px] bg-gradient-to-r from-sky-500 to-blue-600 text-white font-semibold cursor-pointer" style="border:none;">Create +</button>
+    </div>
+  </div>
+</div>
+
+<!-- BLUEPRINT CANVAS EDITOR -->
+<div id="editorScreen">
+  <div class="bp-screen">
+    <header class="bp-header">
+      <button type="button" onclick="backFromEditor()" aria-label="Back" class="bp-back"><i class="fas fa-arrow-left text-sky-300"></i></button>
+      <input type="text" id="designNameInput" class="bp-name-input" value="Yu" placeholder="Preview" autocomplete="off">
+      <button type="button" id="btnUndo" class="bp-undo-btn" onclick="undo()" aria-label="Undo"><i class="fas fa-undo"></i></button>
+    </header>
+
+    <div class="bp-tools" id="bpTools">
+      <button type="button" class="bp-tool" data-tool="vline" onclick="setTool('vline')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 3v18M15 3v18"/></svg>Vertical</button>
+      <button type="button" class="bp-tool" data-tool="hline" onclick="setTool('hline')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 9h18M3 15h18"/></svg>Horizontal</button>
+      <button type="button" class="bp-tool" data-tool="archup" onclick="setTool('archup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 19a9 9 0 0118 0M6 19a6 6 0 0112 0"/></svg>Arch Up</button>
+      <button type="button" class="bp-tool" data-tool="archdown" onclick="setTool('archdown')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 5a9 9 0 0018 0M6 5a6 6 0 0012 0"/></svg>Arch Down</button>
+      <button type="button" class="bp-tool" data-tool="rotate" onclick="setTool('rotate')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>360°</button>
+      <button type="button" class="bp-tool adjust-btn" data-tool="adjust" onclick="setTool('adjust')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Adjust</button>
+      <button type="button" class="bp-tool" data-tool="remove" onclick="setTool('remove')">🗑️ Remove</button>
+      <button type="button" class="bp-tool danger" onclick="clearDrawing()">Clear</button>
+      <button type="button" id="bpSizeToggleBtn" class="bp-tool size-btn" onclick="toggleTrackSize()">Size 14</button>
+    </div>
+
+    <div class="bp-canvas-wrap" id="drawWrap">
+      <svg id="drawSvg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="gridSm" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#1d4f8f" stroke-width="1.4" opacity="0.55"/></pattern>
+          <pattern id="gridLg" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gridSm)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#2f6dbf" stroke-width="2.2" opacity="0.8"/></pattern>
+          <linearGradient id="badgeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="55%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+          <filter id="badgeGlow" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#38bdf8" flood-opacity="0.85"/></filter>
+        </defs>
+        <rect x="0" y="0" width="1000" height="800" fill="#05152b"/>
+        <rect x="0" y="0" width="1000" height="800" fill="url(#gridLg)"/>
+        <g id="shapesGroup"><g id="shapeLayer"></g><g id="handleLayer"></g><g id="measureLayer"></g></g>
+      </svg>
+      <div class="bp-zoom"><button type="button" onclick="zoomIn()">+</button><span class="bp-zoom-pct" id="zoomLabel">100%</span><button type="button" onclick="zoomOut()">−</button></div>
+    </div>
+
+    <div id="statusLine" class="bp-status">Select a tool to drag-draw double lines, or tap a shape to adjust handles.</div>
+    <div class="bp-customer-row"><input type="text" id="bpCustomerInput" class="bp-customer" placeholder="Customer name (optional)" autocomplete="off"></div>
+
+    <div id="bpSheet" class="bp-sheet" style="display:none;">
+      <div class="bp-sheet-head">
+        <span class="bp-sheet-title" id="bpShapeName">VLINE</span>
+        <div class="bp-sheet-head-btns">
+          <button type="button" class="bp-mini" onclick="duplicateSelected()">⧉ Copy</button>
+          <button type="button" class="bp-mini" id="bpLockBtn" onclick="toggleLock()">🔒 Lock</button>
+          <button type="button" class="bp-mini danger" onclick="deleteSelected()">🗑</button>
+          <button type="button" class="bp-mini primary" onclick="deselectShape()">Done</button>
+        </div>
+      </div>
+      <div class="bp-sheet-row">
+        <div class="bp-size-wrap"><input type="text" inputmode="decimal" id="sizeInputField" class="bp-size-input" placeholder="Enter size" autocomplete="off"><span class="bp-unit-tag" id="bpUnitTag">inch</span></div>
+        <button type="button" class="bp-mini" id="bpUnitBtn" onclick="toggleSizeUnit()">ft ⇄</button>
+      </div>
+    </div>
+
+    <div class="bp-total-bar"><div><div class="bp-total-label">TOTAL</div><div class="bp-total-value" id="bpTotalValue">0 inch</div></div><span class="text-2xl">💾</span></div>
+    <button type="button" class="bp-save-btn" onclick="saveDesignClicked()">💾 SAVE</button>
+  </div>
+</div>
+
+<!-- SAVED WINDOWS SCREEN -->
+<div id="savedWindowsScreen">
+  <div class="w-full min-h-screen flex flex-col">
+    <header class="sw-header-wrap">
+      <div class="sw-header-row"><div class="sw-title"><span class="text-3xl">🪟</span><h1>Saved Windows</h1></div><button type="button" onclick="openSettingsPage()" class="sw-settings"><i class="fas fa-cog text-xl"></i></button></div>
+      <div class="sw-tabs">
+        <button type="button" id="swTabWindow" class="sw-tab active" onclick="swSetTab('window')">🪟 Window</button>
+        <button type="button" id="swTabDoor" class="sw-tab" onclick="swSetTab('door')">🚪 Door <span class="soon-badge">SOON</span></button>
+      </div>
+    </header>
+    <main class="sw-main">
+      <div class="sw-search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" id="swSearch" class="sw-search" placeholder="Search by window or customer name..." oninput="renderSavedWindows()"></div>
+      <div id="swListArea"></div>
+      <button class="recycle-bin-btn" id="swRecycleBtn" onclick="swOpenRecycle()">🗑️ Recycle Bin</button>
+    </main>
+    <footer class="h-[74px] bg-[#061d45] border-t border-sky-400/30 flex items-center justify-center mt-auto">
+      <button type="button" onclick="goHome()" class="w-11 h-11 flex items-center justify-center cursor-pointer" style="background:transparent;border:none;"><div class="grid grid-cols-2 gap-[3px]"><span class="w-3 h-3 bg-white"></span><span class="w-3 h-3 bg-white"></span><span class="w-3 h-3 bg-white"></span><span class="w-3 h-3 bg-white"></span></div></button>
+    </footer>
+  </div>
+</div>
+
+<!-- DIALOG -->
+<div id="dialogOverlay" class="modal-overlay"><div class="dialog-box"><h2 id="dialogTitle">Title</h2><p id="dialogMsg"></p><input type="text" id="dialogInput" value=""><div class="dlg-btns"><button type="button" class="dlg-cancel" id="dialogCancel">Cancel</button><button type="button" class="dlg-ok" id="dialogOk">OK</button></div></div></div>
+
+<!-- CUSTOMER DETAILS PAGE -->
+<div id="customerPage">
+  <div class="w-full min-h-screen flex flex-col">
+    <header class="pt-4 pb-2 px-4 flex items-center gap-3">
+      <button type="button" onclick="goBack()" style="background:transparent;border:none;color:#fff;cursor:pointer;"><i class="fas fa-chevron-left text-xl"></i></button>
+      <h1 style="margin:0;color:#fff;font-size:21px;font-weight:700;">Customer Details</h1>
+    </header>
+    <main class="px-4 pt-2 pb-6">
+      <section class="customer-details-shell p-4 flex flex-col gap-3">
+        <div class="navy-field-box h-[50px] rounded-[13px] px-4 flex items-center"><input type="text" id="cName" class="cust-input" placeholder="Customer Name"></div>
+        <div class="navy-field-box h-[50px] rounded-[13px] px-4 flex items-center"><input type="tel" id="cMobile" class="cust-input" placeholder="Mobile Number"></div>
+        <div class="navy-field-box h-[50px] rounded-[13px] px-4 flex items-center"><textarea id="cAddress" class="cust-textarea" placeholder="Address"></textarea></div>
+        <div class="navy-field-box h-[50px] rounded-[13px] px-4 flex items-center"><input type="date" id="cDate" class="cust-input" style="color-scheme:dark;"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="navy-field-box h-[50px] rounded-[13px] px-2.5 flex items-center"><input type="number" id="cTotal" class="cust-input text-[14px]" placeholder="Total" oninput="calcRem()"></div>
+          <div class="navy-field-box h-[50px] rounded-[13px] px-2.5 flex items-center"><input type="number" id="cAdv" class="cust-input text-[14px]" placeholder="Advance" oninput="calcRem()"></div>
+          <div class="navy-field-box h-[50px] rounded-[13px] px-3 flex items-center"><input type="number" id="cRem" class="cust-input font-semibold" placeholder="Due" readonly style="color:#f87171;"></div>
+        </div>
+        <div class="navy-field-box h-[72px] rounded-[13px] px-4 py-3"><textarea id="cRemarks" class="cust-textarea" placeholder="Remarks"></textarea></div>
+        <button type="button" class="royal-save-details-btn h-[50px] rounded-[13px] text-white font-bold text-[17px]" onclick="saveCust()">💾 Save Details</button>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="summaryCardForShare">
+  <div style="text-align:center;border-bottom:2px solid #1a237e;padding-bottom:10px;margin-bottom:15px;"><h2 style="color:#1a237e;margin:0;font-size:24px;">🏠 Window & Door App</h2><p style="color:#666;margin:5px 0 0 0;font-size:14px;">Payment Reminder Summary</p></div>
+  <div style="font-size:16px;line-height:1.8;color:#333;"><p><b>Date:</b> <span id="sum_date"></span></p><p><b>Customer Name:</b> <span id="sum_name" style="font-weight:bold;color:#1a237e;"></span></p><p><b>Mobile:</b> <span id="sum_mobile"></span></p></div>
+  <div style="background:#e8f5e9;border:2px solid #2e7d32;border-radius:8px;padding:15px;margin-top:20px;text-align:center;"><p style="margin:0;color:#2e7d32;font-size:16px;font-weight:bold;">Total Pending Amount</p><h1 id="sum_amount" style="margin:5px 0 0 0;color:#c62828;font-size:36px;font-weight:bold;"></h1></div>
+</div>
+
+<script>
+document.getElementById('loginScreen').style.display = 'flex';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB4oqDQpMd-eciLPV6QjwCtM-z7ro9q0PM",
+  authDomain: "wood-list-56e52.firebaseapp.com",
+  projectId: "wood-list-56e52",
+  storageBucket: "wood-list-56e52.firebasestorage.app",
+  messagingSenderId: "786857814001",
+  appId: "1:786857814001:web:f9ec0b95d51220f1538650"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const provider = new firebase.auth.GoogleAuthProvider();
+
+const STORAGE_KEY = 'wds_designs_v1';
+const SW_RECYCLE_KEY = 'wds_recycle_v1';
+
+let currentUser = null;
+let projects = JSON.parse(localStorage.getItem('savedProjects') || '[]');
+let deletedProjects = JSON.parse(localStorage.getItem('deletedProjects') || '[]');
+let workers = JSON.parse(localStorage.getItem('savedWorkers') || '[]');
+let designLibrary = (() => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('windowDesigns') || '[]';
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+})();
+
+let activeProjectIndex = -1, currentCategory = 'windows', projectName = '', screenStack = ['homeScreen'], isReadOnlyMode = false;
+let selectedDoorType = 'Main', selectedEditDoorType = 'Main';
+let appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+let cData = { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+let editorContext = { fromProject: false, category: 'windows' };
+let priceData = { windows: { Design: 0, Jaali: 0 }, doors: { Main: 0, Bathroom: 0, Room: 0, Jaali: 0, Slide: 0 } };
+try {
+  const sr = JSON.parse(localStorage.getItem('defaultPriceRates') || 'null');
+  if (sr?.windows) Object.assign(priceData.windows, sr.windows);
+  if (sr?.doors) Object.assign(priceData.doors, sr.doors);
+} catch (e) {}
+
+function showScreenByName(screenName) {
+  document.querySelectorAll('body > div').forEach(d => {
+    if (!d.classList.contains('modal-overlay') && d.id !== 'fabMenu' && d.id !== 'summaryCardForShare') d.style.display = 'none';
+  });
+  const el = document.getElementById(screenName);
+  if (el) el.style.display = (screenName === 'loginScreen') ? 'flex' : 'block';
+  document.body.classList.toggle('home-active', screenName === 'homeScreen');
+  document.body.classList.toggle('design-active', screenName === 'editorScreen');
+}
+
+window.showToast = (message) => {
+  let toast = document.getElementById('_customToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = '_customToast';
+    toast.style.cssText = 'position:fixed;top:-60px;left:50%;transform:translateX(-50%);background:#2e7d32;color:#fff;padding:12px 22px;border-radius:30px;font-size:14px;font-weight:bold;z-index:99999;opacity:0;transition:all 0.35s ease;box-shadow:0 6px 16px rgba(0,0,0,0.28);display:flex;align-items:center;gap:8px;pointer-events:none;white-space:nowrap;';
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+  setTimeout(() => { toast.style.top = '18px'; toast.style.opacity = '1'; }, 30);
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { toast.style.top = '-60px'; toast.style.opacity = '0'; }, 2200);
+};
+
+window.showAppAlert = (title, message) => {
+  document.getElementById('appAlertTitle').innerText = title;
+  document.getElementById('appAlertMsg').innerText = message;
+  document.getElementById('appAlertModal').style.display = 'flex';
+};
+
+function purgeOldDeletions() {
+  const now = Date.now();
+  deletedProjects = deletedProjects.filter(p => p && (now - (p.deletedAt || now)) < 30 * 24 * 60 * 60 * 1000);
+  localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+}
+purgeOldDeletions();
+
+if (!history.state || !history.state.screen) history.replaceState({ screen: 'homeScreen' }, '');
+function pushNavHistory(screenName) { try { history.pushState({ screen: screenName }, ''); } catch (e) {} }
+
+function saveLocalCaches() {
+  localStorage.setItem('savedProjects', JSON.stringify(projects));
+  localStorage.setItem('deletedProjects', JSON.stringify(deletedProjects));
+  localStorage.setItem('savedWorkers', JSON.stringify(workers));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(designLibrary));
+  localStorage.setItem('windowDesigns', JSON.stringify(designLibrary));
+  localStorage.setItem('defaultPriceRates', JSON.stringify(priceData));
+}
+
+async function saveToCloud(showStatusToast = false) {
+  saveLocalCaches();
+  if (!currentUser || !navigator.onLine) {
+    localStorage.setItem('pendingCloudSync', '1');
+    if (showStatusToast) showToast('Offline — saved locally, will sync');
+    return false;
+  }
+  try {
+    await db.collection('users').doc(currentUser.uid).set({
+      appData: { projects, deletedProjects, workers, designLibrary, swRecycle: loadRecycle(), defaultRates: priceData, updatedAt: Date.now() }
+    });
+    localStorage.removeItem('pendingCloudSync');
+    publishSharedWorkers();
+    if (showStatusToast) showToast('Saved to cloud');
+    return true;
+  } catch (e) {
+    localStorage.setItem('pendingCloudSync', '1');
+    if (showStatusToast) showToast('Offline — saved locally, will sync');
+    return false;
+  }
+}
+
+async function loadFromCloud(showSyncToast = false) {
+  if (!currentUser || !navigator.onLine) return false;
+  if (localStorage.getItem('pendingCloudSync') === '1') { await saveToCloud(showSyncToast); return true; }
+  try {
+    const doc = await db.collection('users').doc(currentUser.uid).get();
+    if (doc.exists && doc.data().appData) {
+      const data = doc.data().appData;
+      if (Array.isArray(data.projects)) projects = data.projects;
+      if (Array.isArray(data.deletedProjects)) deletedProjects = data.deletedProjects;
+      if (Array.isArray(data.workers)) workers = data.workers;
+      if (Array.isArray(data.designLibrary)) designLibrary = data.designLibrary;
+      if (Array.isArray(data.swRecycle)) persistRecycle(data.swRecycle);
+      if (data.defaultRates) {
+        if (data.defaultRates.windows) Object.assign(priceData.windows, data.defaultRates.windows);
+        if (data.defaultRates.doors) Object.assign(priceData.doors, data.defaultRates.doors);
+      }
+      purgeOldDeletions();
+      saveLocalCaches();
+      if (showSyncToast) showToast('Synced from cloud');
+      const cur = screenStack[screenStack.length - 1];
+      if (cur === 'savedListScreen') renderSavedProjectsList(document.getElementById('spSearch')?.value || '');
+      else if (cur === 'savedWindowsScreen') renderSavedWindows();
+      else if (cur === 'pendingListScreen') renderPendingProjectsList();
+      else if (cur === 'attendanceScreen') renderWorkersList();
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+window.addEventListener('online', () => { if (currentUser && localStorage.getItem('pendingCloudSync') === '1') saveToCloud(true); });
+window.loginWithGoogle = () => auth.signInWithRedirect(provider).catch(err => showAppAlert('Login Failed', err.message));
+auth.getRedirectResult().then(async res => { if (res.user) { currentUser = res.user; goHome(); await loadFromCloud(true); } });
+auth.onAuthStateChanged(async user => {
+  if (user) { currentUser = user; if (document.getElementById('loginScreen').style.display !== 'none') goHome(); await loadFromCloud(true); listenSharedBoard(); }
+  else { currentUser = null; if (document.getElementById('loginScreen').style.display === 'none') showScreenByName('loginScreen'); }
+});
+window.logoutUser = () => auth.signOut().then(() => location.reload()).catch(() => location.reload());
+setInterval(() => { if (currentUser) saveToCloud(false); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && currentUser) saveToCloud(false); });
+
+// SETTINGS
+window.openSettingsPage = () => { screenStack.push('settingsScreen'); document.getElementById('fabMenu').style.display = 'none'; showScreenByName('settingsScreen'); pushNavHistory('settingsScreen'); };
+window.openSettingOption = (opt) => {
+  const t = document.getElementById('settingsOptionTitle'), b = document.getElementById('settingsOptionBody'), btn = document.getElementById('settingsOptionActionBtn');
+  t.textContent = opt;
+  if (opt === 'Account') {
+    b.innerHTML = `<p><b>Status:</b> ${currentUser ? (currentUser.displayName || 'Signed In') + ' (' + (currentUser.email || '') + ')' : 'Offline Mode'}</p>`;
+    btn.textContent = currentUser ? 'OK' : 'Go to Login';
+    btn.onclick = () => { closeModal('settingsOptionModal'); if (!currentUser) showScreenByName('loginScreen'); };
+  } else if (opt === 'Cloud Sync') {
+    b.innerHTML = `<p><b>Mode:</b> ${currentUser ? (navigator.onLine ? 'Firebase Cloud Connected' : 'Offline Pending Sync') : 'Offline'}</p>`;
+    btn.textContent = 'Sync Now';
+    btn.onclick = async () => { closeModal('settingsOptionModal'); if (localStorage.getItem('pendingCloudSync') === '1') await saveToCloud(true); else await loadFromCloud(true); };
+  } else if (opt === 'Default Rates') {
+    b.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div><label>Win Design (₹)</label><input type="number" id="defRWD" value="${priceData.windows.Design||0}"></div><div><label>Win Jaali (₹)</label><input type="number" id="defRWJ" value="${priceData.windows.Jaali||0}"></div><div><label>Main Door (₹)</label><input type="number" id="defRDM" value="${priceData.doors.Main||0}"></div><div><label>Slide Door (₹)</label><input type="number" id="defRDS" value="${priceData.doors.Slide||0}"></div></div>`;
+    btn.textContent = 'Save Rates';
+    btn.onclick = async () => {
+      priceData.windows.Design = parseFloat(document.getElementById('defRWD').value)||0;
+      priceData.windows.Jaali = parseFloat(document.getElementById('defRWJ').value)||0;
+      priceData.doors.Main = parseFloat(document.getElementById('defRDM').value)||0;
+      priceData.doors.Slide = parseFloat(document.getElementById('defRDS').value)||0;
+      closeModal('settingsOptionModal'); await saveToCloud(true);
+    };
+  } else if (opt === 'Notifications') {
+    b.innerHTML = `
+      <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9;"><span>🔔 Browser Notifications</span><input type="checkbox" id="nsBrowser" ${notifSettings.browser?'checked':''}></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9;"><span>👷 Worker Attendance</span><input type="checkbox" id="nsAttendance" ${notifSettings.attendance?'checked':''}></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9;"><span>💰 Advance</span><input type="checkbox" id="nsAdvance" ${notifSettings.advance?'checked':''}></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9;"><span>💸 Payments / Customer</span><input type="checkbox" id="nsPayments" ${notifSettings.payments?'checked':''}></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9;"><span>📁 Projects / Windows</span><input type="checkbox" id="nsProjects" ${notifSettings.projects?'checked':''}></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;"><span>💬 Messages</span><input type="checkbox" id="nsMessages" ${notifSettings.messages?'checked':''}></label>
+      <p style="margin-top:8px;font-size:12.5px;color:#64748b;">Worker App se aane wale updates (attendance, advance, messages) hamesha notification me aayenge jab Worker App connected ho.</p>`;
+    btn.textContent = 'Save Settings';
+    btn.onclick = async () => {
+      notifSettings = { browser:document.getElementById('nsBrowser').checked, attendance:document.getElementById('nsAttendance').checked, advance:document.getElementById('nsAdvance').checked, payments:document.getElementById('nsPayments').checked, projects:document.getElementById('nsProjects').checked, messages:document.getElementById('nsMessages').checked };
+      localStorage.setItem('wds_notif_settings', JSON.stringify(notifSettings));
+      if (notifSettings.browser && typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+      closeModal('settingsOptionModal'); showToast('Notification settings saved!');
+    };
+  } else if (opt === 'Messages') {
+    b.innerHTML = `<p style="margin-bottom:8px;">Worker ko message bhejein. Agar Worker App connected hai to worker ko yahin chat milegi, warna WhatsApp button se bhejein.</p><p style="font-size:13px;color:#64748b;">Total Workers: <b>${workers.length}</b></p>`;
+    btn.textContent = 'Open Messages';
+    btn.onclick = () => { closeModal('settingsOptionModal'); openMessages(); };
+  } else if (opt === 'Worker App') {
+    b.innerHTML = `
+      <p style="margin-bottom:6px;">Worker ke phone par <b>Worker App</b> file (window-door-worker.html) kholen aur yeh <b>Connect Code</b> daalein:</p>
+      <div style="text-align:center;background:#eef4ff;border:2px dashed #1a237e;border-radius:10px;padding:12px;margin:10px 0;font-size:26px;font-weight:800;letter-spacing:6px;color:#1a237e;">${getCompanyCode()}</div>
+      <p style="font-size:12.5px;color:#64748b;">Connect hone ke baad worker ka attendance, advance aur messages yahan notification me aayenge. Naya code generate karne ke liye niche button dabayein.</p>
+      <p style="font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;margin-top:8px;">⚠️ Agar worker ko <b>"Connect failed: Missing or insufficient permissions"</b> aaye, to Firebase Console → <b>Authentication → Sign-in method</b> me <b>Anonymous</b> enable karein, aur Firestore rules me <b>wds_shared</b> collection par <code>request.auth != null</code> read/write allow ho.</p>`;
+    btn.textContent = 'New Code';
+    btn.onclick = async () => { localStorage.removeItem('wds_company_code'); const nc = getCompanyCode(); await publishSharedWorkers(); closeModal('settingsOptionModal'); showAppAlert('New Connect Code', 'Naya code: ' + nc + ' — Worker App me yahi daalein.'); };
+  } else {
+    b.innerHTML = `<p>Projects: ${projects.length} | Windows: ${designLibrary.length} | Workers: ${workers.length}</p><input type="file" id="restoreBackupFileInput" accept="application/json">`;
+    btn.textContent = 'Backup / Restore';
+    btn.onclick = () => {
+      const fi = document.getElementById('restoreBackupFileInput');
+      if (fi?.files?.[0]) {
+        const r = new FileReader();
+        r.onload = async ev => {
+          try {
+            const p = JSON.parse(ev.target.result);
+            if (Array.isArray(p.projects)) projects = p.projects;
+            if (Array.isArray(p.deletedProjects)) deletedProjects = p.deletedProjects;
+            if (Array.isArray(p.workers)) workers = p.workers;
+            if (Array.isArray(p.designLibrary)) designLibrary = p.designLibrary;
+            await saveToCloud(true); closeModal('settingsOptionModal');
+          } catch (e) { showAppAlert('Error', 'Invalid JSON backup.'); }
+        };
+        r.readAsText(fi.files[0]); return;
+      }
+      const blob = new Blob([JSON.stringify({ projects, deletedProjects, workers, designLibrary, defaultRates: priceData }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'window-door-backup.json'; a.click();
+      closeModal('settingsOptionModal'); showToast('Backup downloaded!');
+    };
+  }
+  document.getElementById('settingsOptionModal').style.display = 'flex';
+};
+
+// NAV
+window.goHome = () => {
+  screenStack = ['homeScreen']; isReadOnlyMode = false;
+  document.getElementById('fabMenu').style.display = 'none';
+  document.getElementById('fabOptions').style.display = 'none';
+  showScreenByName('homeScreen');
+  history.replaceState({ screen: 'homeScreen' }, '');
+};
+
+function goBack() {
+  if (document.getElementById('fabMenu').style.display === 'flex' && document.getElementById('fabOptions').style.display === 'flex') { toggleFab(); return; }
+  for (let m of ['priceEstimateModal','editItemModal','imagePreviewModal','projectNameModal','confirmModal','appAlertModal','settingsOptionModal','addWorkerModal','editWageModal','markAttendanceModal','notificationsModal','messagesModal','dialogOverlay','createWindowModal']) {
+    const el = document.getElementById(m); if (el && el.style.display === 'flex') { closeModal(m); return; }
+  }
+  if (document.getElementById('editorScreen').style.display === 'block') flushSizeInput();
+  if (screenStack.length > 1) {
+    screenStack.pop();
+    const prev = screenStack[screenStack.length - 1];
+    if (prev === 'homeScreen') goHome();
+    else if (prev === 'savedListScreen') { isReadOnlyMode = false; document.getElementById('fabMenu').style.display = 'none'; showScreenByName('savedListScreen'); renderSavedProjectsList(document.getElementById('spSearch')?.value || ''); }
+    else if (prev === 'recycleBinScreen') openRecycleBin();
+    else if (prev === 'pendingListScreen') openPendingList();
+    else if (prev === 'attendanceScreen') openAttendanceList();
+    else if (prev === 'workerDetailsScreen') openWorkerDetails(activeWorkerId);
+    else if (prev === 'editorScreen') showScreenByName('editorScreen');
+    else if (prev === 'savedWindowsScreen') openSavedWindows();
+    else if (prev === 'calculatorScreen') {
+      showScreenByName('calculatorScreen'); switchCategory(currentCategory); renderCustDisplay(); renderProjectDrawingPreview();
+      if (isReadOnlyMode) document.getElementById('fabMenu').style.display = 'flex';
+    }
+  } else goHome();
+}
+window.addEventListener('popstate', goBack);
+
+// SAVED PROJECTS (TOP ORDER + DRAWING PREVIEW + STATS)
+function getProjectDrawing(proj) {
+  if (!proj?.data) return null;
+  const dw = proj.data.designs?.windows?.[0]; if (dw?.shapes?.length) return dw;
+  const dd = proj.data.designs?.doors?.[0]; if (dd?.shapes?.length) return dd;
+  if (proj.drawingId) return designLibrary.find(x => x.id === proj.drawingId) || null;
+  return null;
+}
+function getProjectStats(proj) {
+  let winCount = 0, doorCount = 0;
+  proj.data?.windows?.forEach(f => (f.items || []).forEach(i => winCount += (parseFloat(i.qty) || 0)));
+  proj.data?.doors?.forEach(f => (f.items || []).forEach(i => doorCount += (parseFloat(i.qty) || 0)));
+  return { winCount, doorCount, custName: proj.cData?.name || '', totalAmt: parseFloat(proj.cData?.total) || 0, remAmt: parseFloat(proj.cData?.rem) || 0 };
+}
+
+function renderSavedProjectsList(searchQuery = '') {
+  const listDiv = document.getElementById('savedProjectsList');
+  if (!listDiv) return;
+  const q = (searchQuery || '').trim().toLowerCase();
+  const sorted = projects.map((p, idx) => ({ p, realIndex: idx }))
+    .sort((a, b) => (b.p.updatedAt || b.p.createdAt || 0) - (a.p.updatedAt || a.p.createdAt || 0))
+    .filter(({ p }) => !q || (p.name || '').toLowerCase().includes(q) || (p.cData?.name || '').toLowerCase().includes(q));
+
+  if (!sorted.length) { listDiv.innerHTML = "<p class='saved-empty'>No projects saved yet.</p>"; return; }
+  listDiv.innerHTML = sorted.map(({ p, realIndex }) => {
+    const st = getProjectStats(p), dr = getProjectDrawing(p);
+    const thumb = dr ? `<div class="design-preview">${previewSVG(dr)}</div>` : `<span class="text-3xl shrink-0">📁</span>`;
+    const due = st.remAmt > 0 ? `<span style="color:#fbbf24;font-weight:700;"> · Due ₹${st.remAmt}</span>` : (st.totalAmt > 0 ? `<span style="color:#4ade80;font-weight:700;"> · Paid</span>` : '');
+    const drInfo = dr ? ` · 🎨 ${escapeHtml(dr.total || formatTotal(dr.shapes))}` : '';
+    return `<div class="saved-proj-card" onclick="openProject(${realIndex}, true)">
+      <div class="saved-proj-left">${thumb}<div class="saved-proj-info"><span class="saved-proj-name">${escapeHtml(p.name)}</span>
+      <div class="saved-proj-meta">${st.custName ? '👤 ' + escapeHtml(st.custName) : 'No customer'}${due}</div>
+      <div class="saved-proj-meta">🪟 ${st.winCount} Win · 🚪 ${st.doorCount} Door${drInfo}</div></div></div>
+      <button type="button" class="saved-proj-del" onclick="event.stopPropagation(); askDeleteProject(${realIndex})">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+window.openSavedList = async () => {
+  screenStack = ['homeScreen', 'savedListScreen'];
+  document.getElementById('fabMenu').style.display = 'none';
+  showScreenByName('savedListScreen');
+  pushNavHistory('savedListScreen');
+  const s = document.getElementById('spSearch'); if (s) s.value = '';
+  renderSavedProjectsList('');
+  await loadFromCloud(false);
+  renderSavedProjectsList(s ? s.value : '');
+};
+
+// PENDING PAYMENTS
+function renderPendingProjectsList() {
+  const listDiv = document.getElementById('pendingProjectsList');
+  if (!listDiv) return;
+  const arr = [];
+  projects.forEach((p, idx) => { const r = parseFloat(p.cData?.rem) || 0; if (r > 0) arr.push({ index: idx, name: p.cData?.name || p.name || 'No Name', mobile: p.cData?.mobile || 'No Number', pendingAmt: r }); });
+  arr.sort((a, b) => b.pendingAmt - a.pendingAmt);
+  listDiv.innerHTML = arr.length ? arr.map(it => `
+    <div class="payment-slate-card p-4 flex items-center justify-between gap-2">
+      <div style="flex:1;min-width:0;"><div class="font-bold text-white truncate">👤 ${escapeHtml(it.name)}</div><div class="text-xs text-sky-200/80 mt-1">📱 ${escapeHtml(it.mobile)}</div></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-lg text-amber-300 font-bold">₹${it.pendingAmt}</span>
+        <button onclick="sendWhatsAppReminder('${escapeHtml(it.name)}','${escapeHtml(it.mobile)}',${it.pendingAmt})" style="background:#25D366;color:#fff;border:none;padding:8px;border-radius:8px;cursor:pointer;"><i class="fab fa-whatsapp"></i></button>
+        <button onclick="openPendingProjectCust(${it.index})" style="background:#154e94;color:#fff;border:1px solid #7dd3fc;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;">View</button>
+      </div>
+    </div>`).join('') : "<div class='payment-slate-card p-5 text-center text-sky-100 text-sm'>No pending payments found.</div>";
+}
+
+window.openPendingList = async () => {
+  screenStack = ['homeScreen', 'pendingListScreen']; document.getElementById('fabMenu').style.display = 'none';
+  showScreenByName('pendingListScreen'); pushNavHistory('pendingListScreen');
+  renderPendingProjectsList(); await loadFromCloud(false); renderPendingProjectsList();
+};
+
+window.sendWhatsAppReminder = async (name, mobile, amount) => {
+  if (!mobile || mobile === 'No Number') return showAppAlert('No Mobile', 'Customer mobile number is missing.');
+  let cm = mobile.replace(/\D/g, ''); if (cm.length === 10) cm = '91' + cm;
+  const msg = `Hello ${name}, your pending amount is ₹${amount}. Kindly clear the dues. Thank you!`;
+  document.getElementById('sum_name').innerText = name; document.getElementById('sum_mobile').innerText = mobile;
+  document.getElementById('sum_amount').innerText = '₹' + amount; document.getElementById('sum_date').innerText = new Date().toLocaleDateString();
+  const sDiv = document.getElementById('summaryCardForShare'); sDiv.style.display = 'block';
+  try {
+    const canvas = await html2canvas(sDiv, { scale: 2 });
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    sDiv.style.display = 'none';
+    const file = new File([blob], `Pending_${name}.png`, { type: blob.type });
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Payment Reminder', text: msg });
+    else window.location.href = `whatsapp://send?phone=${cm}&text=${encodeURIComponent(msg)}`;
+  } catch (e) { sDiv.style.display = 'none'; window.location.href = `whatsapp://send?phone=${cm}&text=${encodeURIComponent(msg)}`; }
+};
+
+function normalizeItems(items) {
+  if (!Array.isArray(items)) return [];
+  return items.map(it => {
+    if (!it || typeof it !== 'object') return null;
+    const size = it.size || it.sizeStr || ((it.w || it.width) ? `${it.w || it.width}×${it.h || it.height}` : '-');
+    const type = it.type || it.itemType || 'Design';
+    let qty = parseFloat(it.qty ?? it.count ?? 1); if (isNaN(qty) || qty < 0) qty = 1;
+    return { size, type, qty };
+  }).filter(Boolean);
+}
+function normalizeLoadedData(data) {
+  if (!data || typeof data !== 'object') return { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+  ['windows', 'doors'].forEach(cat => {
+    data[cat] = Array.isArray(data[cat]) ? data[cat].map((f, i) => ({ id: f?.id ?? (i + 1), items: normalizeItems(f?.items) })) : [{ id: 1, items: [] }];
+  });
+  if (!data.designs) data.designs = { windows: [], doors: [] };
+  if (!Array.isArray(data.designs.windows)) data.designs.windows = [];
+  if (!Array.isArray(data.designs.doors)) data.designs.doors = [];
+  return data;
+}
+
+window.openPendingProjectCust = (index) => {
+  activeProjectIndex = index; projectName = projects[index].name;
+  appData = normalizeLoadedData(projects[index].data ? JSON.parse(JSON.stringify(projects[index].data)) : null);
+  cData = Object.assign({ name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' }, projects[index].cData || {});
+  screenStack = ['homeScreen', 'pendingListScreen', 'customerPage'];
+  showScreenByName('customerPage'); pushNavHistory('customerPage'); populateCustomerForm();
+};
+
+function applyProjectViewMode(readOnly) {
+  isReadOnlyMode = readOnly;
+  document.getElementById('inputCard').style.display = readOnly ? 'none' : 'block';
+  document.getElementById('createOnlyButtons').style.display = readOnly ? 'none' : 'flex';
+  document.getElementById('viewModeControls').style.display = readOnly ? 'flex' : 'none';
+  document.getElementById('actionSection').style.display = readOnly ? 'none' : 'flex';
+  document.getElementById('fabMenu').style.display = readOnly ? 'flex' : 'none';
+  document.getElementById('fabOptions').style.display = 'none';
+  document.getElementById('fabIcon').className = 'fas fa-bars';
+}
+window.toggleProjectEditMode = () => { applyProjectViewMode(!isReadOnlyMode); renderAll(); renderCustDisplay(); renderProjectDrawingPreview(); };
+
+window.openProject = (index, readOnly = true) => {
+  activeProjectIndex = index; projectName = projects[index].name;
+  appData = normalizeLoadedData(projects[index].data ? JSON.parse(JSON.stringify(projects[index].data)) : null);
+  cData = Object.assign({ name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' }, projects[index].cData || {});
+  screenStack = ['homeScreen', 'savedListScreen', 'calculatorScreen'];
+  showScreenByName('calculatorScreen'); pushNavHistory('calculatorScreen');
+  applyProjectViewMode(readOnly); switchCategory('windows'); renderCustDisplay(); renderProjectDrawingPreview();
+};
+
+window.toggleFab = () => {
+  const o = document.getElementById('fabOptions'), i = document.getElementById('fabIcon'), open = o.style.display === 'flex';
+  o.style.display = open ? 'none' : 'flex'; i.className = open ? 'fas fa-bars' : 'fas fa-times';
+};
+
+// RECYCLE BIN
+window.openRecycleBin = () => {
+  purgeOldDeletions(); screenStack = ['homeScreen', 'savedListScreen', 'recycleBinScreen'];
+  showScreenByName('recycleBinScreen'); pushNavHistory('recycleBinScreen');
+  const d = document.getElementById('recycleBinList');
+  d.innerHTML = deletedProjects.length ? deletedProjects.map((it, idx) => {
+    const dl = Math.max(1, 30 - Math.floor((Date.now() - it.deletedAt) / 86400000));
+    return `<div class="recycle-project-row"><div><div style="font-weight:700;">📁 ${escapeHtml(it.project.name)}</div><div style="font-size:12px;color:#a5c4e8;">Auto-delete in ${dl} days</div></div>
+    <div class="flex gap-2"><button onclick="restoreProject(${idx})" class="btn-restore-pill">♻️ Restore</button><button onclick="permanentDelete(${idx})" class="btn-perm-del-pill">❌ Delete</button></div></div>`;
+  }).join('') : "<div class='p-6 text-center text-sky-200'>Recycle Bin is empty.</div>";
+};
+window.restoreProject = async (idx) => { const it = deletedProjects[idx]; if (!it) return; it.project.updatedAt = Date.now(); projects.unshift(it.project); deletedProjects.splice(idx, 1); await saveToCloud(true); openRecycleBin(); };
+window.permanentDelete = async (idx) => { deletedProjects.splice(idx, 1); await saveToCloud(true); openRecycleBin(); };
+window.askDeleteProject = (idx) => {
+  showConfirmDialog('Move to Recycle Bin?', `"${projects[idx].name}" will be kept for 30 days.`, async () => {
+    deletedProjects.unshift({ project: projects[idx], deletedAt: Date.now() }); projects.splice(idx, 1);
+    pushNotification('projects','Project Deleted','🗑️ "'+deletedProjects[0].project.name+'" Recycle Bin me move hua.','🗑️');
+    await saveToCloud(true); renderSavedProjectsList(document.getElementById('spSearch')?.value || '');
+  });
+};
+
+// CREATE PROJECT
+window.showCreateList = () => {
+  activeProjectIndex = -1; document.getElementById('fabMenu').style.display = 'none';
+  document.getElementById('newProjectNameInput').value = '';
+  document.getElementById('projectNameModal').style.display = 'flex';
+  document.getElementById('newProjectNameInput').focus();
+};
+window.confirmCreateProject = () => {
+  const inp = document.getElementById('newProjectNameInput'), name = inp.value.trim();
+  if (!name) { inp.focus(); return; }
+  projectName = name; closeModal('projectNameModal');
+  appData = { windows: [{ id: 1, items: [] }], doors: [{ id: 1, items: [] }], designs: { windows: [], doors: [] } };
+  cData = { name: '', mobile: '', address: '', date: '', total: '', adv: '', rem: '', remarks: '' };
+  screenStack = ['homeScreen', 'calculatorScreen']; showScreenByName('calculatorScreen'); pushNavHistory('calculatorScreen');
+  applyProjectViewMode(false); switchCategory('windows'); renderCustDisplay(); renderProjectDrawingPreview();
+};
+window.closeModal = (id) => { const el = document.getElementById(id); if (el) el.style.display = 'none'; };
+document.getElementById('btnCancelProject').addEventListener('click', () => closeModal('projectNameModal'));
+document.getElementById('newProjectNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmCreateProject(); } });
+
+let pendingConfirmAction = null;
+function showConfirmDialog(title, msg, onConfirm) {
+  document.getElementById('confirmTitle').innerText = title; document.getElementById('confirmMsg').innerText = msg;
+  pendingConfirmAction = onConfirm; document.getElementById('confirmModal').style.display = 'flex';
+}
+document.getElementById('btnCancelConfirm').addEventListener('click', () => { pendingConfirmAction = null; closeModal('confirmModal'); });
+document.getElementById('confirmBtn').addEventListener('click', () => { const f = pendingConfirmAction; pendingConfirmAction = null; closeModal('confirmModal'); if (f) f(); });
+
+// CALCULATOR
+window.selectDoorType = (type, evt) => {
+  selectedDoorType = type;
+  document.querySelectorAll('#doorInputs .door-type-btn').forEach(b => b.classList.remove('active'));
+  const btn = evt?.currentTarget || document.getElementById('type' + (type === 'Bathroom' ? 'Bath' : type));
+  if (btn) btn.classList.add('active');
+};
+window.switchCategory = (cat) => {
+  currentCategory = cat;
+  document.getElementById('tab-windows').classList.toggle('active', cat === 'windows');
+  document.getElementById('tab-doors').classList.toggle('active', cat === 'doors');
+  document.getElementById('mainTitle').innerText = projectName ? `${projectName} (${cat === 'windows' ? 'Windows' : 'Doors'})` : (cat === 'windows' ? 'Windows - Fg' : 'Doors - Fg');
+  document.getElementById('inputCardTitle').innerText = cat === 'windows' ? 'Add New Window' : 'Add New Door';
+  document.getElementById('windowInputs').style.display = cat === 'windows' ? 'block' : 'none';
+  document.getElementById('doorInputs').style.display = cat === 'doors' ? 'block' : 'none';
+  document.getElementById('grandTotalTitle').innerText = cat === 'windows' ? '🏢 Total All Windows' : '🚪 Total All Doors';
+  updateFloorDropdown(); renderAll(); renderProjectDrawingPreview();
+};
+function updateFloorDropdown() {
+  const sel = document.getElementById('floorSelect'), floors = appData[currentCategory];
+  sel.innerHTML = floors.map((f, i) => `<option value="${i}">List ${f.id} (Floor ${f.id})</option>`).join('');
+  sel.selectedIndex = floors.length - 1;
+}
+window.addNextFloor = () => { appData[currentCategory].push({ id: appData[currentCategory].length + 1, items: [] }); updateFloorDropdown(); renderAll(); };
+window.addWindow = () => {
+  const fIdx = document.getElementById('floorSelect').value, w = document.getElementById('width').value.trim(), h = document.getElementById('height').value.trim();
+  const d = parseInt(document.getElementById('design').value) || 0, j = parseInt(document.getElementById('jaali').value) || 0;
+  if (!w || !h) return showAppAlert('Missing Dimensions', 'Please enter Width and Height.');
+  const floor = appData[currentCategory][fIdx];
+  if (currentCategory === 'windows') {
+    if (d > 0) addOrIncItem(floor.items, `${w}×${h}`, 'Design', d);
+    if (j > 0) addOrIncItem(floor.items, `${w}×${h}`, 'Jaali', j);
+    if (d === 0 && j === 0) addOrIncItem(floor.items, `${w}×${h}`, 'Design', 1);
+  } else addOrIncItem(floor.items, `${w}×${h}`, selectedDoorType, 1);
+  ['width','height','design','jaali'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+};
+function addOrIncItem(arr, size, type, qty) { const ex = arr.find(x => x.size === size && x.type === type); if (ex) ex.qty += qty; else arr.push({ size, type, qty }); }
+window.changeQty = (fi, ii, d) => { const it = appData[currentCategory][fi].items[ii]; it.qty = (parseFloat(it.qty)||0) + d; if (it.qty <= 0) appData[currentCategory][fi].items.splice(ii, 1); renderAll(); };
+window.deleteItem = (fi, ii) => { appData[currentCategory][fi].items.splice(ii, 1); renderAll(); };
+
+let editTargetFIdx = -1, editTargetIIdx = -1;
+window.openEditItemModal = (fi, ii) => {
+  editTargetFIdx = fi; editTargetIIdx = ii;
+  const it = appData[currentCategory][fi].items[ii], p = it.size.split('×');
+  document.getElementById('editW').value = p[0] || ''; document.getElementById('editH').value = p[1] || '';
+  if (currentCategory === 'windows') {
+    document.getElementById('editModalTitle').innerText = 'Edit Window Item';
+    document.getElementById('editWindowInputs').style.display = 'flex'; document.getElementById('editDoorInputs').style.display = 'none';
+    document.getElementById('editD').value = it.type === 'Design' ? it.qty : ''; document.getElementById('editJ').value = it.type === 'Jaali' ? it.qty : '';
+  } else {
+    document.getElementById('editModalTitle').innerText = 'Edit Door Item';
+    document.getElementById('editWindowInputs').style.display = 'none'; document.getElementById('editDoorInputs').style.display = 'block';
+    selectEditDoorType(it.type || 'Main');
+  }
+  document.getElementById('editItemModal').style.display = 'flex';
+};
+window.selectEditDoorType = (t, evt) => {
+  selectedEditDoorType = t;
+  document.querySelectorAll('#editDoorInputs .door-type-btn').forEach(b => b.classList.remove('active'));
+  const btn = evt?.currentTarget || document.getElementById('editType' + (t === 'Bathroom' ? 'Bath' : t));
+  if (btn) btn.classList.add('active');
+};
+window.saveEditItem = () => {
+  const w = document.getElementById('editW').value.trim(), h = document.getElementById('editH').value.trim();
+  if (!w || !h) return showAppAlert('Missing Dimensions', 'Width and Height are required.');
+  const fl = appData[currentCategory][editTargetFIdx], orig = fl.items[editTargetIIdx];
+  if (currentCategory === 'windows') {
+    const d = parseInt(document.getElementById('editD').value) || 0, j = parseInt(document.getElementById('editJ').value) || 0;
+    if (!d && !j) return showAppAlert('Missing Qty', 'Enter quantity.');
+    fl.items.splice(editTargetIIdx, 1);
+    if (d > 0) addOrIncItem(fl.items, `${w}×${h}`, 'Design', d);
+    if (j > 0) addOrIncItem(fl.items, `${w}×${h}`, 'Jaali', j);
+  } else { orig.size = `${w}×${h}`; orig.type = selectedEditDoorType; }
+  closeModal('editItemModal'); renderAll();
+};
+
+window.openPriceEstimate = () => {
+  const counts = { Design:0, Jaali:0, Main:0, Bathroom:0, Room:0, Slide:0 };
+  appData.windows.forEach(f => f.items.forEach(i => { if (counts[i.type] !== undefined) counts[i.type] += (parseFloat(i.qty)||0); }));
+  appData.doors.forEach(f => f.items.forEach(i => { if (counts[i.type] !== undefined) counts[i.type] += (parseFloat(i.qty)||0); }));
+  let html = `<table class="pe-table"><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr>`, gt = 0;
+  const types = currentCategory === 'windows' ? ['Design','Jaali'] : ['Main','Bathroom','Room','Jaali','Slide'];
+  types.forEach(t => {
+    const q = counts[t]||0, r = priceData[currentCategory][t]||0, tot = q * r; gt += tot;
+    html += `<tr><td><b>${t}</b></td><td>${q}</td><td><input type="number" id="rate_${t}" value="${r}" oninput="recalcPE()"></td><td id="tot_${t}"><b>${tot}</b></td></tr>`;
+  });
+  html += `<tr class="grand-total-row"><td colspan="3" style="text-align:right;">Grand Total:</td><td id="peGrandTotal">₹${gt}</td></tr></table>`;
+  document.getElementById('peTableContainer').innerHTML = html;
+  document.getElementById('priceEstimateModal').style.display = 'flex';
+};
+window.recalcPE = () => {
+  const counts = { Design:0, Jaali:0, Main:0, Bathroom:0, Room:0, Slide:0 };
+  appData.windows.forEach(f => f.items.forEach(i => { if (counts[i.type] !== undefined) counts[i.type] += (parseFloat(i.qty)||0); }));
+  appData.doors.forEach(f => f.items.forEach(i => { if (counts[i.type] !== undefined) counts[i.type] += (parseFloat(i.qty)||0); }));
+  let gt = 0;
+  (currentCategory === 'windows' ? ['Design','Jaali'] : ['Main','Bathroom','Room','Jaali','Slide']).forEach(t => {
+    const tot = (counts[t]||0) * (parseFloat(document.getElementById('rate_'+t).value)||0); gt += tot;
+    document.getElementById('tot_'+t).innerText = tot;
+  });
+  document.getElementById('peGrandTotal').innerText = '₹' + gt;
+};
+window.savePriceEstimate = async () => {
+  (currentCategory === 'windows' ? ['Design','Jaali'] : ['Main','Bathroom','Room','Jaali','Slide']).forEach(t => { priceData[currentCategory][t] = parseFloat(document.getElementById('rate_'+t).value)||0; });
+  closeModal('priceEstimateModal'); await saveToCloud(true);
+};
+
+function renderAll() {
+  const floors = appData[currentCategory], container = document.getElementById('floorsContainer');
+  let gt = 0, totAll = 0, html = '';
+  floors.forEach((f, fi) => {
+    let ft = 0, ih = '';
+    f.items.forEach((it, ii) => {
+      ft += (parseFloat(it.qty)||0);
+      ih += `<div class="item-row"><span class="size-text">${escapeHtml(it.size)}</span><span class="type-pill">${escapeHtml(it.type)}</span>
+        <div style="display:flex;align-items:center;gap:6px;"><span class="qty-text">${it.qty}</span>
+        ${!isReadOnlyMode ? `<button class="item-btn" onclick="changeQty(${fi},${ii},1)">➕</button><button class="item-btn" onclick="changeQty(${fi},${ii},-1)">➖</button><button class="item-btn" onclick="openEditItemModal(${fi},${ii})">✏️</button><button class="item-btn" onclick="deleteItem(${fi},${ii})">🗑️</button>` : ''}</div></div>`;
+    });
+    gt += ft;
+    html += `<div class="floor-card"><h3>📋 List ${f.id} (Floor ${f.id})</h3><div class="diary-paper">${ih || `<div class="text-center text-sky-200/70 text-xs py-3">No items yet.</div>`}<div class="total-list-row"><span>Total List ${f.id}</span><span>${ft}</span></div></div></div>`;
+  });
+  appData.windows.forEach(f => f.items.forEach(i => totAll += (parseFloat(i.qty)||0)));
+  appData.doors.forEach(f => f.items.forEach(i => totAll += (parseFloat(i.qty)||0)));
+  container.innerHTML = html;
+  document.getElementById('grandTotalSection').style.display = (totAll > 0 || isReadOnlyMode) ? 'block' : 'none';
+  document.getElementById('grandTotalCount').innerText = gt;
+}
+
+function renderProjectDrawingPreview() {
+  const card = document.getElementById('projectDrawingCard');
+  if (!card) return;
+  const d = appData.designs?.[currentCategory]?.[0] || appData.designs?.[currentCategory === 'windows' ? 'doors' : 'windows']?.[0] || null;
+  if (d?.shapes?.length) {
+    card.style.display = 'block';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:14px;font-weight:700;color:#7dd3fc;">📐 ${escapeHtml(d.name||'Saved Drawing')}</span><span style="font-size:12px;font-weight:700;color:#4ade80;">${escapeHtml(d.total||formatTotal(d.shapes))}</span></div>
+      <div class="proj-draw-preview" onclick="openDesignPage()">${previewSVG(d)}</div>
+      <button type="button" onclick="openDesignPage()" style="margin-top:8px;width:100%;height:38px;border-radius:10px;border:1px solid rgba(125,211,252,0.45);background:rgba(14,165,233,0.22);color:#e0f2fe;font-size:13px;font-weight:700;cursor:pointer;">🎨 View / Edit Blueprint Drawing</button>`;
+  } else if (isReadOnlyMode) {
+    card.style.display = 'block';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:13px;color:#9fc7ec;">📐 No drawing attached yet.</span><button type="button" onclick="openDesignPage()" style="padding:7px 12px;border-radius:9px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">🎨 Draw Now</button></div>`;
+  } else { card.style.display = 'none'; card.innerHTML = ''; }
+}
+
+window.saveProjectData = async (silent = false) => {
+  const now = Date.now(), prevC = (activeProjectIndex >= 0 && projects[activeProjectIndex]) ? (projects[activeProjectIndex].createdAt || now) : now;
+  const obj = { id: (activeProjectIndex >= 0 && projects[activeProjectIndex]?.id) || ('p_' + now), name: projectName || 'Untitled Project', data: JSON.parse(JSON.stringify(appData)), cData: JSON.parse(JSON.stringify(cData)), createdAt: prevC, updatedAt: now };
+  if (activeProjectIndex >= 0 && projects[activeProjectIndex]) projects.splice(activeProjectIndex, 1);
+  projects.unshift(obj); activeProjectIndex = 0;
+  pushNotification('projects','Project '+(silent?'Updated':'Saved'),'📁 '+(obj.name)+' saved with '+(getProjectStats(obj).winCount)+' windows / '+(getProjectStats(obj).doorCount)+' doors.','📁');
+  await saveToCloud(!silent);
+};
+window.saveAndGoSavedList = async () => { await saveProjectData(false); openSavedList(); };
+
+// CUSTOMER DETAILS
+function populateCustomerForm() {
+  document.getElementById('cName').value = cData.name || '';
+  document.getElementById('cMobile').value = cData.mobile || '';
+  document.getElementById('cAddress').value = cData.address || '';
+  document.getElementById('cDate').value = cData.date || new Date().toISOString().split('T')[0];
+  document.getElementById('cTotal').value = cData.total || '';
+  document.getElementById('cAdv').value = cData.adv || '';
+  const r = document.getElementById('cRem'); r.value = cData.rem || ''; r.style.color = parseFloat(cData.rem) < 0 ? '#4ade80' : '#f87171';
+  document.getElementById('cRemarks').value = cData.remarks || '';
+}
+window.openCustomerPage = () => { screenStack.push('customerPage'); document.getElementById('fabMenu').style.display = 'none'; showScreenByName('customerPage'); pushNavHistory('customerPage'); populateCustomerForm(); };
+window.calcRem = () => {
+  const rem = (parseFloat(document.getElementById('cTotal').value)||0) - (parseFloat(document.getElementById('cAdv').value)||0);
+  const el = document.getElementById('cRem'); el.value = rem; el.style.color = rem < 0 ? '#4ade80' : '#f87171';
+};
+window.saveCust = async () => {
+  const tv = document.getElementById('cTotal').value, av = document.getElementById('cAdv').value;
+  const rc = (tv !== '' || av !== '') ? String((parseFloat(tv)||0) - (parseFloat(av)||0)) : document.getElementById('cRem').value;
+  cData = { name: document.getElementById('cName').value.trim(), mobile: document.getElementById('cMobile').value.trim(), address: document.getElementById('cAddress').value.trim(), date: document.getElementById('cDate').value, total: tv, adv: av, rem: rc, remarks: document.getElementById('cRemarks').value.trim() };
+  if (activeProjectIndex >= 0 && projects[activeProjectIndex]) {
+    projects[activeProjectIndex].cData = JSON.parse(JSON.stringify(cData)); projects[activeProjectIndex].updatedAt = Date.now();
+    await saveToCloud(true);
+  } else if (projectName) { await saveProjectData(true); showToast('Customer Details Saved!'); }
+  else showToast('Customer Details Saved!');
+  pushNotification('payments','Payment Details Updated','👤 '+(cData.name||projectName||'Project')+': Total ₹'+(cData.total||0)+', Advance ₹'+(cData.adv||0)+', Due ₹'+(cData.rem||0),'💸');
+  goBack();
+};
+function renderCustDisplay() {
+  const disp = document.getElementById('custDisplay');
+  const has = cData.name || cData.mobile || cData.address || cData.total || cData.adv || cData.rem || cData.remarks;
+  disp.onclick = () => openCustomerPage(); disp.style.display = 'block';
+  if (!has) { disp.innerHTML = `<p style="text-align:center;color:#b5cde9;margin:0;">➕ Tap here to add Customer &amp; Payment Details</p>`; return; }
+  const rem = parseFloat(cData.rem) || 0, rCol = rem <= 0 ? '#4ade80' : '#f87171';
+  const st = (rem <= 0 && (parseFloat(cData.total)||0) > 0) ? '✅ Paid' : (rem > 0 ? `⏳ Due ₹${rem}` : '');
+  let h = `<h3><span>📋 Customer &amp; Payment</span><span style="font-size:11.5px;color:#7dd3fc;">✏️ Edit</span></h3>`;
+  if (cData.name) h += `<div><b>Name:</b> ${escapeHtml(cData.name)}</div>`;
+  if (cData.mobile) h += `<div><b>Mobile:</b> ${escapeHtml(cData.mobile)}</div>`;
+  if (cData.address) h += `<div><b>Address:</b> ${escapeHtml(cData.address)}</div>`;
+  if (cData.date) h += `<div><b>Date:</b> ${escapeHtml(cData.date)}</div>`;
+  if (cData.total || cData.adv || cData.rem !== '') {
+    h += `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(125,211,252,0.35);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">`;
+    if (cData.total) h += `<span><b>Total:</b> ₹${cData.total}</span>`;
+    if (cData.adv) h += `<span><b>Adv:</b> ₹${cData.adv}</span>`;
+    if (cData.rem !== '') h += `<span><b>Rem:</b> <b style="color:${rCol};">₹${cData.rem}</b></span>`;
+    if (st) h += `<span style="margin-left:auto;font-weight:700;color:${rCol};">${st}</span>`;
+    h += `</div>`;
+  }
+  if (cData.remarks) h += `<div style="margin-top:5px;"><b>Remarks:</b> ${escapeHtml(cData.remarks)}</div>`;
+  disp.innerHTML = h;
+}
+
+window.downloadImage = async () => {
+  const ce = document.getElementById('captureArea'), gte = document.getElementById('grandTotalSection');
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:480px;background:#0a224d;padding:20px;border-radius:12px;border:2px solid #38bdf8;color:#fff;';
+  box.innerHTML = `<div style="text-align:center;border-bottom:2px solid #38bdf8;padding-bottom:10px;margin-bottom:15px;"><h2 style="margin:0;color:#fff;">${escapeHtml(document.getElementById('mainTitle').innerText)}</h2></div>`;
+  const ac = ce.cloneNode(true); ac.querySelectorAll('button').forEach(b => b.remove()); box.appendChild(ac);
+  if (gte.style.display !== 'none') { const gc = gte.cloneNode(true); gc.style.marginTop = '15px'; box.appendChild(gc); }
+  document.body.appendChild(box);
+  try { showToast('Generating Image...'); const c = await html2canvas(box, { scale: 2, backgroundColor: '#0a224d' }); document.getElementById('previewImg').src = c.toDataURL('image/png'); document.getElementById('imagePreviewModal').style.display = 'flex'; }
+  catch (e) { showAppAlert('Error', 'Could not generate image.'); } finally { document.body.removeChild(box); }
+};
+window.copyForAI = () => {
+  let t = `Project: ${projectName||'Untitled'}
+Category: ${currentCategory.toUpperCase()}
+
+`;
+  if (cData.name) t += `Customer: ${cData.name} (${cData.mobile||''})
+`;
+  if (cData.total) t += `Amount: Total ₹${cData.total}, Adv ₹${cData.adv||0}, Rem ₹${cData.rem||0}
+
+`;
+  appData[currentCategory].forEach(f => { t += `--- List ${f.id} ---
+`; f.items.forEach(i => t += `- ${i.size} | ${i.type} | Qty: ${i.qty}
+`); t += `
+`; });
+  navigator.clipboard?.writeText(t).then(() => showToast('Copied for AI!'));
+};
+
+/* =========================================================================
+   BLUEPRINT CANVAS EDITOR + DOUBLE PARALLEL LINES + 360° ROTATE + SIZE 14/12
+   ========================================================================= */
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function clamp(v, a, b) { return Math.min(Math.max(v, a), b); }
+
+let _dlgResolve = null, _dlgHasInput = false;
+function showDialog(opts = {}) {
+  return new Promise(res => {
+    _dlgResolve = res; _dlgHasInput = !!opts.input;
+    document.getElementById('dialogTitle').textContent = opts.title || '';
+    const m = document.getElementById('dialogMsg'); if (opts.message) { m.textContent = opts.message; m.style.display = 'block'; } else m.style.display = 'none';
+    const inp = document.getElementById('dialogInput'); if (opts.input) { inp.style.display = 'block'; inp.value = opts.value || ''; } else inp.style.display = 'none';
+    const okBtn = document.getElementById('dialogOk'), btns = okBtn.parentElement;
+    let mid = document.getElementById('dialogMid');
+    btns.style.gridTemplateColumns = opts.middleText ? '1fr 1fr 1fr' : '1fr 1fr';
+    if (opts.middleText) {
+      if (!mid) { mid = document.createElement('button'); mid.id = 'dialogMid'; mid.className = 'dlg-mid'; mid.type = 'button'; mid.addEventListener('click', () => _dlgClose('__mid__')); btns.insertBefore(mid, okBtn); }
+      mid.textContent = opts.middleText; mid.style.display = 'block';
+    } else if (mid) mid.style.display = 'none';
+    okBtn.textContent = opts.okText || 'OK'; okBtn.className = 'dlg-ok' + (opts.danger ? ' danger' : '');
+    document.getElementById('dialogOverlay').style.display = 'flex';
+  });
+}
+function _dlgClose(v) { document.getElementById('dialogOverlay').style.display = 'none'; const r = _dlgResolve; _dlgResolve = null; if (r) r(v); }
+document.getElementById('dialogCancel').addEventListener('click', () => _dlgClose(null));
+document.getElementById('dialogOk').addEventListener('click', () => _dlgClose(_dlgHasInput ? document.getElementById('dialogInput').value : true));
+document.getElementById('dialogOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) _dlgClose(null); });
+
+function loadDesigns() { return designLibrary; }
+async function persistDesigns(list) { designLibrary = list; await saveToCloud(false); return true; }
+function loadRecycle() { try { const a = JSON.parse(localStorage.getItem(SW_RECYCLE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function persistRecycle(list) { try { localStorage.setItem(SW_RECYCLE_KEY, JSON.stringify(list)); } catch (e) {} }
+function purgeRecycle() { const bin = loadRecycle().filter(d => d && (Date.now() - (d.deletedAt || Date.now())) < 30 * 86400000); persistRecycle(bin); return bin; }
+
+const VIEW_W = 1000, VIEW_H = 800, PX_PER_INCH = 5;
+const GAP_BY_SIZE = { 14: 18, 12: 10 };
+const GAP_STYLE = {
+  14: { fill: 'rgba(34, 211, 238, 0.34)', label: 'Size 14' },
+  12: { fill: 'rgba(251, 191, 36, 0.38)', label: 'Size 12' }
+};
+const TOOL_DEFS = {
+  vline: { label: 'VLINE', defaultSize: 320 },
+  hline: { label: 'HLINE', defaultSize: 320 },
+  archup: { label: 'ARCH UP', defaultSize: 260 },
+  archdown: { label: 'ARCH DOWN', defaultSize: 260 },
+  rotate: { label: '360°', defaultSize: 0 },
+  adjust: { label: 'ADJUST', defaultSize: 0 },
+  remove: { label: 'REMOVE', defaultSize: 0 }
+};
+function toolLabel(t) { return TOOL_DEFS[t]?.label || String(t || 'SHAPE').toUpperCase(); }
+
+let shapes = [], selectedId = null, activeTool = null, activeTrackSize = 14, zoom = 1, dirtySinceSave = false;
+let dsHistory = [], histIndex = -1, currentDesignId = null, currentDesignName = 'Yu';
+
+const svg = document.getElementById('drawSvg'), shapesGroup = document.getElementById('shapesGroup');
+const shapeLayer = document.getElementById('shapeLayer'), handleLayer = document.getElementById('handleLayer'), measureLayer = document.getElementById('measureLayer');
+
+function toggleTrackSize() {
+  activeTrackSize = activeTrackSize === 14 ? 12 : 14;
+  const btn = document.getElementById('bpSizeToggleBtn');
+  if (btn) {
+    btn.textContent = 'Size ' + activeTrackSize;
+    btn.classList.toggle('size-12', activeTrackSize === 12);
+  }
+  showToast('Selected: Size ' + activeTrackSize);
+}
+
+function getTrackGap(s) {
+  const ts = s.trackSize === 12 ? 12 : 14;
+  return GAP_BY_SIZE[ts];
+}
+
+function rotPt(lx, ly, cx, cy, deg) {
+  const r = (deg || 0) * Math.PI / 180;
+  const cos = Math.cos(r), sin = Math.sin(r);
+  return [cx + lx * cos - ly * sin, cy + lx * sin + ly * cos];
+}
+
+function shapeGeometry(s) {
+  const gap = getTrackGap(s), hg = gap / 2, ang = s.angle || 0;
+  if (s.type === 'vline') {
+    const hh = s.size / 2;
+    const y1a = rotPt(-hg, -hh, s.x, s.y, ang), y1b = rotPt(-hg, hh, s.x, s.y, ang);
+    const y2a = rotPt(hg, -hh, s.x, s.y, ang), y2b = rotPt(hg, hh, s.x, s.y, ang);
+    const c1 = rotPt(0, -hh, s.x, s.y, ang), c2 = rotPt(0, hh, s.x, s.y, ang);
+    return { kind: 'line', l1: [y1a, y1b], l2: [y2a, y2b], center: [c1, c2], poly: [y1a, y2a, y2b, y1b] };
+  }
+  if (s.type === 'hline') {
+    const hw = s.size / 2;
+    const x1a = rotPt(-hw, -hg, s.x, s.y, ang), x1b = rotPt(hw, -hg, s.x, s.y, ang);
+    const x2a = rotPt(-hw, hg, s.x, s.y, ang), x2b = rotPt(hw, hg, s.x, s.y, ang);
+    const c1 = rotPt(-hw, 0, s.x, s.y, ang), c2 = rotPt(hw, 0, s.x, s.y, ang);
+    return { kind: 'line', l1: [x1a, x1b], l2: [x2a, x2b], center: [c1, c2], poly: [x1a, x1b, x2b, x2a] };
+  }
+  const hw = s.size / 2, dir = s.type === 'archup' ? -1 : 1, cy = dir * s.size * 0.55;
+  const outer = [], inner = [], center = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const bx = -hw + s.size * t;
+    const by = 2 * (1 - t) * t * cy;
+    const tx = s.size, ty = 2 * (1 - 2 * t) * cy;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len, ny = tx / len;
+    center.push(rotPt(bx, by, s.x, s.y, ang));
+    outer.push(rotPt(bx + nx * hg, by + ny * hg, s.x, s.y, ang));
+    inner.push(rotPt(bx - nx * hg, by - ny * hg, s.x, s.y, ang));
+  }
+  return { kind: 'arch', outer, inner, center };
+}
+
+function openEditorScreen() { screenStack.push('editorScreen'); showScreenByName('editorScreen'); pushNavHistory('editorScreen'); window.scrollTo(0, 0); }
+
+async function backFromEditor() {
+  flushSizeInput();
+  if (dirtySinceSave && shapes.length) {
+    const nm = (document.getElementById('designNameInput').value || '').trim() || currentDesignName || 'Yu';
+    const res = await showDialog({ title: 'Unsaved Changes', message: `Save "${nm}" before leaving?`, okText: 'Save & Exit', middleText: 'Discard' });
+    if (res === true) { const ok = await saveCurrentDesign(); if (!ok) return; }
+    else if (res !== '__mid__') return;
+  }
+  goBack();
+}
+
+window.openDesignPage = function () {
+  editorContext = { fromProject: true, category: currentCategory };
+  const existing = appData.designs?.[currentCategory]?.[0];
+  if (existing?.shapes) {
+    loadDesignIntoEditor(existing);
+    if (!document.getElementById('bpCustomerInput').value && cData.name) document.getElementById('bpCustomerInput').value = cData.name;
+    openEditorScreen(); showToast(`Opened "${existing.name}"`);
+  } else {
+    startNewDesign(projectName ? `${projectName} (${currentCategory})` : 'Yu');
+    if (cData.name) document.getElementById('bpCustomerInput').value = cData.name;
+    openEditorScreen();
+  }
+};
+
+function shapePoints(s) { return shapeGeometry(s).center; }
+function shapeBounds(s) {
+  const g = shapeGeometry(s);
+  const pts = g.kind === 'line' ? g.poly : g.outer.concat(g.inner);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  pts.forEach(p => { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); });
+  return { x: minX - 14, y: minY - 14, w: (maxX - minX) + 28, h: (maxY - minY) + 28 };
+}
+function getFrameBounds(list) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  (list || []).forEach(s => {
+    const g = shapeGeometry(s);
+    const pts = g.kind === 'line' ? g.poly : g.outer.concat(g.inner);
+    pts.forEach(p => { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); });
+  });
+  if (!isFinite(minX)) return null;
+  return { minX, maxX, minY, maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY };
+}
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy;
+  let t = clamp(l2 ? ((px - x1)*dx + (py - y1)*dy)/l2 : 0, 0, 1);
+  return Math.hypot(px - (x1 + t*dx), py - (y1 + t*dy));
+}
+function distToShape(s, x, y) { const pts = shapePoints(s); let b = Infinity; for (let i = 0; i < pts.length - 1; i++) b = Math.min(b, distToSeg(x, y, pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1])); return b; }
+function maxSizeFor(s) {
+  const pad = 16, fx = Math.min(s.x - pad, VIEW_W - s.x - pad), fy = Math.min(s.y - pad, VIEW_H - s.y - pad);
+  if ((s.angle || 0) % 180 !== 0) return Math.min(VIEW_W - 32, VIEW_H - 32);
+  if (s.type === 'vline') return 2 * fy; if (s.type === 'hline') return 2 * fx;
+  return Math.min(2 * fx, fy / 0.275);
+}
+function clampPosition(s) {
+  const pad = 16;
+  s.x = clamp(s.x, pad, VIEW_W - pad);
+  s.y = clamp(s.y, pad, VIEW_H - pad);
+}
+function applyClamp(s) { clampPosition(s); const ms = maxSizeFor(s); if (ms > 0 && s.size > ms) s.size = ms; clampPosition(s); }
+
+function snapShapeToSameSize(s) {
+  const ts = s.trackSize === 12 ? 12 : 14;
+  const ang = ((s.angle || 0) % 360 + 360) % 360;
+  if (ang !== 0 && ang !== 180) return;
+  const tol = 24, gap = GAP_BY_SIZE[ts], hg = gap / 2;
+  const peers = shapes.filter(p => p.id !== s.id && (p.trackSize === 12 ? 12 : 14) === ts && (((p.angle || 0) % 360 + 360) % 360) % 180 === 0);
+  if (s.type === 'hline') {
+    const x1Y = s.y - hg, x2Y = s.y + hg;
+    const leftX = s.x - s.size / 2, rightX = s.x + s.size / 2;
+    peers.forEach(v => {
+      if (v.type !== 'vline') return;
+      const y1X = v.x - hg, y2X = v.x + hg;
+      const topY = v.y - v.size / 2, botY = v.y + v.size / 2;
+      if (Math.abs(x1Y - topY) < tol) s.y = topY + hg;
+      else if (Math.abs(x2Y - botY) < tol) s.y = botY - hg;
+      if (Math.abs(leftX - y1X) < tol) {
+        const nr = rightX; s.size = Math.max(30, nr - y1X); s.x = (y1X + nr) / 2;
+      } else if (Math.abs(rightX - y2X) < tol) {
+        const nl = s.x - s.size / 2; s.size = Math.max(30, y2X - nl); s.x = (nl + y2X) / 2;
+      }
+    });
+  } else if (s.type === 'vline') {
+    const y1X = s.x - hg, y2X = s.x + hg;
+    const topY = s.y - s.size / 2, botY = s.y + s.size / 2;
+    peers.forEach(h => {
+      if (h.type !== 'hline') return;
+      const x1Y = h.y - hg, x2Y = h.y + hg;
+      const leftX = h.x - h.size / 2, rightX = h.x + h.size / 2;
+      if (Math.abs(y1X - leftX) < tol) s.x = leftX + hg;
+      else if (Math.abs(y2X - rightX) < tol) s.x = rightX - hg;
+      if (Math.abs(topY - x1Y) < tol) {
+        const nb = botY; s.size = Math.max(30, nb - x1Y); s.y = (x1Y + nb) / 2;
+      } else if (Math.abs(botY - x2Y) < tol) {
+        const nt = s.y - s.size / 2; s.size = Math.max(30, x2Y - nt); s.y = (nt + x2Y) / 2;
+      }
+    });
+  }
+}
+
+function isPointInsideSize14Box(px, py) {
+  const s14 = shapes.filter(s => (s.trackSize === 12 ? 12 : 14) === 14);
+  const hs = s14.filter(s => s.type === 'hline');
+  const vs = s14.filter(s => s.type === 'vline');
+  if (hs.length < 2 || vs.length < 2) return true;
+  for (let i = 0; i < hs.length; i++) {
+    for (let j = i + 1; j < hs.length; j++) {
+      const topH = hs[i].y < hs[j].y ? hs[i] : hs[j];
+      const botH = hs[i].y < hs[j].y ? hs[j] : hs[i];
+      if (botH.y - topH.y < 40) continue;
+      for (let a = 0; a < vs.length; a++) {
+        for (let b = a + 1; b < vs.length; b++) {
+          const leftV = vs[a].x < vs[b].x ? vs[a] : vs[b];
+          const rightV = vs[a].x < vs[b].x ? vs[b] : vs[a];
+          if (rightV.x - leftV.x < 40) continue;
+          const closedX = Math.abs((topH.x - topH.size / 2) - (leftV.x - GAP_BY_SIZE[14] / 2)) < 36 &&
+                          Math.abs((topH.x + topH.size / 2) - (rightV.x + GAP_BY_SIZE[14] / 2)) < 36;
+          const closedY = Math.abs((leftV.y - leftV.size / 2) - (topH.y - GAP_BY_SIZE[14] / 2)) < 36 &&
+                          Math.abs((leftV.y + leftV.size / 2) - (botH.y + GAP_BY_SIZE[14] / 2)) < 36;
+          if (closedX && closedY && px > leftV.x && px < rightV.x && py > topH.y && py < botH.y) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function updateShapeSizeAndValue(s, origSize, origSizeValue, newSize) {
+  s.size = clamp(newSize, 30, VIEW_W - 16);
+  const raw = (origSizeValue || '').trim(), parsed = parseFloat(raw);
+  if (raw !== '' && isFinite(parsed) && origSize > 0) {
+    s.sizeValue = String(Math.round(parsed * (s.size / origSize) * 10) / 10);
+  } else {
+    const inches = s.size / PX_PER_INCH;
+    s.sizeValue = String(Math.round((s.sizeUnit === 'ft' ? inches / 12 : inches) * 10) / 10);
+  }
+}
+
+function toLocal(evt) {
+  const ctm = shapesGroup.getScreenCTM(); if (!ctm) return { x: 0, y: 0 };
+  const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+  const p = pt.matrixTransform(ctm.inverse()); return { x: p.x, y: p.y };
+}
+function applyZoom() { shapesGroup.setAttribute('transform', `translate(${500-500*zoom} ${400-400*zoom}) scale(${zoom})`); const l = document.getElementById('zoomLabel'); if (l) l.textContent = Math.round(zoom*100)+'%'; }
+function zoomIn() { zoom = clamp(zoom + 0.25, 0.5, 3); applyZoom(); }
+function zoomOut() { zoom = clamp(zoom - 0.25, 0.5, 3); applyZoom(); }
+
+function shapeMarkup(s, preview) {
+  const isSel = !preview && s.id === selectedId;
+  const ts = s.trackSize === 12 ? 12 : 14;
+  const gapFill = GAP_STYLE[ts].fill;
+  const boundaryStroke = preview ? '#e2f3ff' : (isSel ? '#ffffff' : (s.locked ? '#fde68a' : '#f8fafc'));
+  const sw = isSel ? 2.8 : 2.3;
+  const geom = shapeGeometry(s);
+  let g = '';
+
+  if (geom.kind === 'line') {
+    const polyPts = geom.poly.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    g += `<polygon points="${polyPts}" fill="${gapFill}" stroke="none"/>`;
+    g += `<line x1="${geom.l1[0][0].toFixed(1)}" y1="${geom.l1[0][1].toFixed(1)}" x2="${geom.l1[1][0].toFixed(1)}" y2="${geom.l1[1][1].toFixed(1)}" stroke="${boundaryStroke}" stroke-width="${sw}" stroke-linecap="square"/>`;
+    g += `<line x1="${geom.l2[0][0].toFixed(1)}" y1="${geom.l2[0][1].toFixed(1)}" x2="${geom.l2[1][0].toFixed(1)}" y2="${geom.l2[1][1].toFixed(1)}" stroke="${boundaryStroke}" stroke-width="${sw}" stroke-linecap="square"/>`;
+  } else {
+    const outStr = geom.outer.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const inRev = geom.inner.slice().reverse();
+    const inStr = inRev.map((p, i) => `${i === 0 ? 'L' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const inLineStr = geom.inner.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    g += `<path d="${outStr} ${inStr} Z" fill="${gapFill}" stroke="none"/>`;
+    g += `<path d="${outStr}" fill="none" stroke="${boundaryStroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    g += `<path d="${inLineStr}" fill="none" stroke="${boundaryStroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    g += `<line x1="${geom.outer[0][0].toFixed(1)}" y1="${geom.outer[0][1].toFixed(1)}" x2="${geom.inner[0][0].toFixed(1)}" y2="${geom.inner[0][1].toFixed(1)}" stroke="${boundaryStroke}" stroke-width="${sw}"/>`;
+    const last = geom.outer.length - 1;
+    g += `<line x1="${geom.outer[last][0].toFixed(1)}" y1="${geom.outer[last][1].toFixed(1)}" x2="${geom.inner[last][0].toFixed(1)}" y2="${geom.inner[last][1].toFixed(1)}" stroke="${boundaryStroke}" stroke-width="${sw}"/>`;
+  }
+
+  if (isSel && activeTool !== 'adjust') {
+    const b = shapeBounds(s);
+    g += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="9 7" opacity="0.85" rx="4"/>`;
+  }
+  return `<g data-shape-id="${s.id}">${g}</g>`;
+}
+
+function getActiveHandles() {
+  const handles = [];
+  if (activeTool === 'adjust' && shapes.length > 0) {
+    const fb = getFrameBounds(shapes); if (!fb) return handles;
+    handles.push({ kind:'adjust-l', x:fb.minX, y:fb.cy, color:'#fbbf24' });
+    handles.push({ kind:'adjust-r', x:fb.maxX, y:fb.cy, color:'#fbbf24' });
+    handles.push({ kind:'adjust-t', x:fb.cx, y:fb.minY, color:'#fbbf24' });
+    handles.push({ kind:'adjust-b', x:fb.cx, y:fb.maxY, color:'#fbbf24' });
+    handles.push({ kind:'adjust-tl', x:fb.minX, y:fb.minY, color:'#38bdf8' });
+    handles.push({ kind:'adjust-tr', x:fb.maxX, y:fb.minY, color:'#38bdf8' });
+    handles.push({ kind:'adjust-bl', x:fb.minX, y:fb.maxY, color:'#38bdf8' });
+    handles.push({ kind:'adjust-br', x:fb.maxX, y:fb.maxY, color:'#38bdf8' });
+    return handles;
+  }
+  const s = getSelected();
+  if (!s || s.locked || activeTool === 'remove') return handles;
+  const ang = s.angle || 0;
+  if (s.type === 'vline') {
+    const pA = rotPt(0, -s.size / 2, s.x, s.y, ang);
+    const pB = rotPt(0, s.size / 2, s.x, s.y, ang);
+    handles.push({ kind: 'end-a', x: pA[0], y: pA[1], color: '#22d3ee' }, { kind: 'end-b', x: pB[0], y: pB[1], color: '#22d3ee' });
+  } else {
+    const pA = rotPt(-s.size / 2, 0, s.x, s.y, ang);
+    const pB = rotPt(s.size / 2, 0, s.x, s.y, ang);
+    handles.push({ kind: 'end-a', x: pA[0], y: pA[1], color: '#22d3ee' }, { kind: 'end-b', x: pB[0], y: pB[1], color: '#22d3ee' });
+  }
+  if (activeTool === 'rotate') {
+    const rp = rotPt(0, -Math.max(75, s.size / 2 + 44), s.x, s.y, ang);
+    handles.push({ kind: 'rotate-handle', x: rp[0], y: rp[1], color: '#38bdf8' });
+  }
+  return handles;
+}
+
+function handleMarkup() {
+  const handles = getActiveHandles(); let out = '';
+  if (activeTool === 'adjust' && shapes.length > 0) {
+    const fb = getFrameBounds(shapes);
+    if (fb) out += `<rect x="${fb.minX}" y="${fb.minY}" width="${Math.max(4,fb.w)}" height="${Math.max(4,fb.h)}" fill="rgba(251,191,36,0.06)" stroke="#fbbf24" stroke-width="3" stroke-dasharray="12 8" rx="6"/>`;
+  }
+  const s = getSelected();
+  if (activeTool === 'rotate' && s && !s.locked) {
+    const rh = handles.find(h => h.kind === 'rotate-handle');
+    if (rh) {
+      out += `<line x1="${s.x}" y1="${s.y}" x2="${rh.x}" y2="${rh.y}" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+      out += `<circle cx="${s.x}" cy="${s.y}" r="8" fill="#38bdf8"/>`;
+    }
+  }
+  handles.forEach(h => {
+    out += `<circle cx="${h.x}" cy="${h.y}" r="18" fill="rgba(5,21,43,0.9)" stroke="${h.color}" stroke-width="4" filter="url(#badgeGlow)"/>`;
+    out += `<circle cx="${h.x}" cy="${h.y}" r="6" fill="#ffffff"/>`;
+  });
+  return out;
+}
+
+const BADGE_FONT=26, BADGE_H=42, BADGE_PAD_X=16, BADGE_MARGIN=6, CANVAS_PAD=6, LBL_TS=[0.5,0.38,0.62,0.28,0.72,0.2,0.8], LBL_OFFS=[24,38,54,70];
+function badgeTextFor(s) { const v=(s.sizeValue||'').trim(); return v ? (v+' '+(s.sizeUnit==='ft'?'ft':'inch')) : (Math.round(s.size/PX_PER_INCH)+' inch'); }
+function badgeDims(t) { return { w: Math.round(BADGE_PAD_X*2 + t.length*BADGE_FONT*0.58), h: BADGE_H }; }
+function rectOverlap(a, b) { return Math.max(0, Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)) * Math.max(0, Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)); }
+function polylineAt(pts, t) {
+  let tot=0, segs=[]; for (let i=0;i<pts.length-1;i++){const l=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);segs.push(l);tot+=l;}
+  let tgt=clamp(t,0,1)*tot;
+  for (let i=0;i<segs.length;i++){
+    if (tgt<=segs[i]||i===segs.length-1){
+      const f=segs[i]?clamp(tgt/segs[i],0,1):0, x=pts[i][0]+(pts[i+1][0]-pts[i][0])*f, y=pts[i][1]+(pts[i+1][1]-pts[i][1])*f;
+      const tx=segs[i]?(pts[i+1][0]-pts[i][0])/segs[i]:0, ty=segs[i]?(pts[i+1][1]-pts[i][1])/segs[i]:0;
+      return { x, y, nx:-ty, ny:tx };
+    }
+    tgt -= segs[i];
+  }
+  return { x:pts[0][0], y:pts[0][1], nx:0, ny:1 };
+}
+function segIntersect(p1,p2,p3,p4) {
+  const d1x=p2[0]-p1[0],d1y=p2[1]-p1[1],d2x=p4[0]-p3[0],d2y=p4[1]-p3[1],den=d1x*d2y-d1y*d2x;
+  if (Math.abs(den)<1e-9) return null;
+  const t=((p3[0]-p1[0])*d2y-(p3[1]-p1[1])*d2x)/den, u=((p3[0]-p1[0])*d1y-(p3[1]-p1[1])*d1x)/den;
+  return (t>=0&&t<=1&&u>=0&&u<=1) ? [p1[0]+t*d1x, p1[1]+t*d1y] : null;
+}
+function computeHotspots(list) {
+  const hs=[], samp=list.map(s=>shapePoints(s).filter((_,i,a)=>i%2===0||i===a.length-1));
+  for (let i=0;i<samp.length&&hs.length<90;i++) for (let j=i+1;j<samp.length&&hs.length<90;j++)
+    for (let a=0;a<samp[i].length-1&&hs.length<90;a++) for (let b=0;b<samp[j].length-1&&hs.length<90;b++) { const p=segIntersect(samp[i][a],samp[i][a+1],samp[j][b],samp[j][b+1]); if (p) hs.push(p); }
+  return hs;
+}
+function solveLabels(list) {
+  const items = list.map(s => { const text = badgeTextFor(s), d = badgeDims(text); return { shape:s, text, w:d.w, h:d.h, home:polylineAt(shapePoints(s), 0.5) }; });
+  if (!items.length) return [];
+  const hotspots = computeHotspots(list), order = items.map((_, i) => i).sort((a, b) => items[b].w*items[b].h - items[a].w*items[a].h);
+  const cands = items.map(it => {
+    const pts = shapePoints(it.shape), l = [];
+    LBL_TS.forEach(t => { const at = polylineAt(pts, t); [-1, 1].forEach(sd => LBL_OFFS.forEach(of => l.push({ t, x:at.x+at.nx*sd*(of+it.h/2+4), y:at.y+at.ny*sd*(of+it.h/2+4), ax:at.x, ay:at.y }))); });
+    return l;
+  });
+  function rectFor(it, c) { return { x:c.x-it.w/2-BADGE_MARGIN/2, y:c.y-it.h/2-BADGE_MARGIN/2, w:it.w+BADGE_MARGIN, h:it.h+BADGE_MARGIN }; }
+  function score(it, c, r, placed) {
+    let sc = 0; placed.forEach(p => sc += rectOverlap(r, p.rect)*1000);
+    hotspots.forEach(h => { if (rectOverlap(r, { x:h[0]-18, y:h[1]-18, w:36, h:36 }) > 0) sc += 260; });
+    const dc = distToShape(it.shape, c.x, c.y); if (dc < it.h/2+2) sc += (it.h/2+2-dc)*6;
+    if (r.x<CANVAS_PAD||r.y<CANVAS_PAD||r.x+r.w>VIEW_W-CANVAS_PAD||r.y+r.h>VIEW_H-CANVAS_PAD) sc += 100000;
+    return sc + Math.abs(c.t-0.5)*260 + Math.hypot(c.x-it.home.x, c.y-it.home.y)*0.35;
+  }
+  function place(it, cl, others) {
+    let best=null, bs=Infinity;
+    cl.forEach(c => { const r = rectFor(it, c), s = score(it, c, r, others); if (s < bs) { bs = s; best = { cand:c, rect:r }; } });
+    return best;
+  }
+  const placed=[], chosen=new Array(items.length).fill(null);
+  order.forEach(idx => { const res = place(items[idx], cands[idx], placed); chosen[idx] = res; placed.push(res); });
+  return items.map((it, i) => {
+    const c = chosen[i];
+    return { text:it.text, w:it.w, h:it.h, x:c.cand.x, y:c.cand.y, ax:c.cand.ax, ay:c.cand.ay, displaced:Math.hypot(c.cand.x-it.home.x, c.cand.y-it.home.y)>34 };
+  });
+}
+function measureMarkup(list) {
+  if (!list?.length) return '';
+  return solveLabels(list).map(b => {
+    let g = '';
+    if (b.displaced) g += `<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${b.ax.toFixed(1)}" y2="${b.ay.toFixed(1)}" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="5 6" opacity="0.75"/><circle cx="${b.ax.toFixed(1)}" cy="${b.ay.toFixed(1)}" r="6" fill="#7dd3fc" opacity="0.9"/>`;
+    g += `<rect x="${(b.x-b.w/2).toFixed(1)}" y="${(b.y-b.h/2).toFixed(1)}" width="${b.w}" height="${b.h}" rx="${b.h/2}" fill="url(#badgeGrad)" stroke="#9adaff" stroke-opacity="0.75" stroke-width="2.5" filter="url(#badgeGlow)"/>`;
+    g += `<text x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="Inter, sans-serif" font-size="${BADGE_FONT}" font-weight="800" fill="#ffffff">${escapeHtml(b.text)}</text>`;
+    return `<g class="size-badge">${g}</g>`;
+  }).join('');
+}
+
+function render(opts = {}) {
+  shapeLayer.innerHTML = shapes.map(s => shapeMarkup(s, false)).join('');
+  handleLayer.innerHTML = handleMarkup();
+  measureLayer.innerHTML = measureMarkup(shapes);
+  updateTotalBar();
+  if (!opts.skipSheet) renderEditSheet();
+  updateHistoryButtons();
+}
+
+function shapeInches(s) {
+  const raw = (s.sizeValue || '').trim(), v = parseFloat(raw);
+  if (raw !== '' && isFinite(v)) return s.sizeUnit === 'ft' ? v * 12 : v;
+  return Math.round(s.size / PX_PER_INCH);
+}
+function totalInches(list) { return (list || []).reduce((sum, s) => sum + shapeInches(s), 0); }
+function formatTotal(list) {
+  if (!list?.length) return '0 inch';
+  const inc = totalInches(list), it = (Math.round(inc * 10) / 10).toString();
+  return inc >= 12 ? `${it} inch / ${Math.round((inc / 12) * 100) / 100} ft` : `${it} inch`;
+}
+function updateTotalBar() { const el = document.getElementById('bpTotalValue'); if (el) el.textContent = formatTotal(shapes); }
+
+function commit() {
+  const snap = JSON.stringify(shapes);
+  if (dsHistory[histIndex] === snap) { updateHistoryButtons(); return; }
+  dsHistory = dsHistory.slice(0, histIndex + 1); dsHistory.push(snap);
+  if (dsHistory.length > 80) dsHistory.shift();
+  histIndex = dsHistory.length - 1; dirtySinceSave = true; updateHistoryButtons();
+}
+function restore(i) { histIndex = i; try { shapes = JSON.parse(dsHistory[i]); } catch (e) { shapes = []; } if (selectedId && !shapes.some(s => s.id === selectedId)) selectedId = null; render(); }
+function undo() { if (histIndex > 0) { restore(histIndex - 1); showToast('Undo'); } }
+function updateHistoryButtons() { const b = document.getElementById('btnUndo'); if (b) b.disabled = histIndex <= 0; }
+
+function setTool(t) {
+  flushSizeInput();
+  activeTool = (activeTool === t) ? null : t;
+  if (activeTool && activeTool !== 'rotate' && selectedId) selectedId = null;
+  updateToolButtons(); render();
+}
+function updateToolButtons() {
+  document.querySelectorAll('.bp-tool[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === activeTool));
+  const st = document.getElementById('statusLine');
+  if (st) {
+    if (activeTool === 'rotate') st.textContent = '360° Mode: Select any line and drag its blue handle or tap to rotate (0°–360°).';
+    else if (activeTool === 'adjust') st.textContent = 'Adjust Mode: Drag any V-Line, H-Line, or yellow/cyan frame handle to resize the whole frame.';
+    else if (activeTool) st.textContent = 'Drag or tap on canvas to draw ' + toolLabel(activeTool) + ' (Size ' + activeTrackSize + ').';
+    else st.textContent = 'Select a tool to drag-draw double lines, or tap a shape to adjust handles.';
+  }
+}
+
+function hitTestHandle(p) {
+  const handles = getActiveHandles(), thr = 34 / zoom;
+  for (let i = 0; i < handles.length; i++) {
+    if (Math.hypot(p.x - handles[i].x, p.y - handles[i].y) <= thr) return handles[i];
+  }
+  return null;
+}
+
+function hitTest(p) {
+  const thr = 32 / zoom;
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const s = shapes[i];
+    const pts = shapePoints(s);
+    for (let j = 0; j < pts.length - 1; j++) if (distToSeg(p.x, p.y, pts[j][0], pts[j][1], pts[j+1][0], pts[j+1][1]) <= thr) return s;
+  }
+  return null;
+}
+
+function sanitizeSizeValue(v) {
+  v = String(v || '').replace(/[^0-9.]/g, '');
+  const parts = v.split('.'); if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+  if (v === '.') v = ''; return v;
+}
+function renderEditSheet() {
+  const sheet = document.getElementById('bpSheet'); if (!sheet) return;
+  const s = getSelected(); if (!s || activeTool === 'adjust') { sheet.style.display = 'none'; return; }
+  sheet.style.display = 'block';
+  const ts = s.trackSize === 12 ? 12 : 14;
+  document.getElementById('bpShapeName').textContent = `${toolLabel(s.type)} · Size ${ts} (${Math.round(s.angle || 0)}°)`;
+  const input = document.getElementById('sizeInputField');
+  if (document.activeElement !== input) input.value = (s.sizeValue || '');
+  document.getElementById('bpUnitTag').textContent = s.sizeUnit === 'ft' ? 'ft' : 'inch';
+  const lk = document.getElementById('bpLockBtn');
+  if (lk) { lk.textContent = s.locked ? '🔒 Unlock' : '🔒 Lock'; lk.classList.toggle('amber', !!s.locked); }
+}
+function flushSizeInput() { const inp = document.getElementById('sizeInputField'), s = getSelected(); if (s && inp) s.sizeValue = sanitizeSizeValue(inp.value); }
+function toggleSizeUnit() {
+  const s = getSelected(); if (!s) return;
+  flushSizeInput(); s.sizeUnit = s.sizeUnit === 'ft' ? 'inch' : 'ft'; commit(); render(); showToast('Unit: ' + (s.sizeUnit === 'ft' ? 'feet' : 'inch'));
+}
+(function wireSizeInput() {
+  const inp = document.getElementById('sizeInputField'); if (!inp) return;
+  inp.addEventListener('input', e => {
+    const s = getSelected(); if (!s) return;
+    const v = sanitizeSizeValue(e.target.value); if (v !== e.target.value) e.target.value = v;
+    s.sizeValue = v; dirtySinceSave = true; render({ skipSheet: true });
+  });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+})();
+
+function applyFrameTransform(origShapes, origFb, nMinX, nMaxX, nMinY, nMaxY) {
+  const oW = Math.max(20, origFb.maxX - origFb.minX), oH = Math.max(20, origFb.maxY - origFb.minY);
+  const scaleX = origFb.w > 2 ? (nMaxX - nMinX) / oW : 1;
+  const scaleY = origFb.h > 2 ? (nMaxY - nMinY) / oH : 1;
+  for (let i = 0; i < shapes.length; i++) {
+    const o = origShapes[i], s = shapes[i];
+    if (!o || !s || s.locked) continue;
+    s.x = (origFb.w > 2) ? (nMinX + (o.x - origFb.minX) * scaleX) : (nMinX + nMaxX) / 2;
+    s.y = (origFb.h > 2) ? (nMinY + (o.y - origFb.minY) * scaleY) : (nMinY + nMaxY) / 2;
+    if (s.type === 'vline') {
+      updateShapeSizeAndValue(s, o.size, o.sizeValue, o.size * scaleY);
+    } else {
+      updateShapeSizeAndValue(s, o.size, o.sizeValue, o.size * scaleX);
+    }
+    clampPosition(s);
+  }
+}
+
+let drag = null;
+function onSvgPointerDown(e) {
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  const p = toLocal(e);
+
+  const hHit = hitTestHandle(p);
+  if (hHit) {
+    if (hHit.kind === 'rotate-handle') {
+      const s = getSelected();
+      if (s && !s.locked) {
+        drag = { mode: 'shape-rotate', id: s.id, moved: false };
+        window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+        return;
+      }
+    } else if (hHit.kind.startsWith('adjust-')) {
+      const fb = getFrameBounds(shapes);
+      drag = { mode: 'frame-adjust', kind: hHit.kind, p0: p, origFb: fb, origShapes: JSON.parse(JSON.stringify(shapes)), moved: false };
+      window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+      return;
+    } else {
+      const s = getSelected();
+      if (s && !s.locked) {
+        drag = { mode: 'shape-resize', kind: hHit.kind, id: s.id, p0: p, origShape: JSON.parse(JSON.stringify(s)), moved: false };
+        window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+        return;
+      }
+    }
+  }
+
+  if (activeTool && ['vline', 'hline', 'archup', 'archdown'].includes(activeTool)) {
+    if (activeTrackSize === 12 && !isPointInsideSize14Box(p.x, p.y)) {
+      showAppAlert('Frame Access Rule', 'Size 12 is only accessible inside a closed Size 14 frame/box.');
+      return;
+    }
+    const s = {
+      id: 's' + Date.now() + Math.random().toString(36).slice(2, 6),
+      type: activeTool,
+      x: p.x,
+      y: p.y,
+      size: 36,
+      trackSize: activeTrackSize,
+      angle: 0,
+      locked: false,
+      sizeUnit: 'inch',
+      sizeValue: ''
+    };
+    shapes.push(s);
+    selectedId = s.id;
+    drag = { mode: 'draw-shape', id: s.id, p0: p, sx: e.clientX, sy: e.clientY, moved: false };
+    render();
+    window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+    return;
+  }
+
+  const hit = hitTest(p);
+  if (activeTool === 'adjust' && hit && shapes.length > 0) {
+    const fb = getFrameBounds(shapes);
+    let kind = 'adjust-r';
+    if (hit.type === 'vline') kind = (hit.x < fb.cx) ? 'adjust-l' : 'adjust-r';
+    else if (hit.type === 'hline') kind = (hit.y < fb.cy) ? 'adjust-t' : 'adjust-b';
+    else kind = (p.x < fb.cx) ? 'adjust-l' : 'adjust-r';
+    drag = { mode: 'frame-adjust', kind, p0: p, origFb: fb, origShapes: JSON.parse(JSON.stringify(shapes)), moved: false };
+    window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+    return;
+  }
+
+  if (activeTool === 'rotate' && hit) {
+    selectShape(hit.id);
+    if (!hit.locked) {
+      drag = { mode: 'shape-rotate', id: hit.id, sx: e.clientX, sy: e.clientY, moved: false };
+      window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+      return;
+    }
+  }
+
+  drag = { mode: 'normal', id: hit ? hit.id : null, p0: p, sx: e.clientX, sy: e.clientY, ox: hit ? hit.x : 0, oy: hit ? hit.y : 0, moved: false };
+  if (hit && !activeTool) {
+    const inp = document.getElementById('sizeInputField');
+    if (document.activeElement === inp) flushSizeInput();
+    selectShape(hit.id);
+  }
+  window.addEventListener('pointermove', onSvgPointerMove); window.addEventListener('pointerup', onSvgPointerUp); window.addEventListener('pointercancel', onSvgPointerUp);
+}
+
+function onSvgPointerMove(e) {
+  if (!drag) return;
+  const p = toLocal(e);
+
+  if (drag.mode === 'draw-shape') {
+    const s = shapes.find(x => x.id === drag.id);
+    if (!s) return;
+    const dist = Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y);
+    if (dist > 10) {
+      drag.moved = true;
+      if (s.type === 'vline') {
+        s.x = drag.p0.x;
+        s.y = (drag.p0.y + p.y) / 2;
+        s.size = clamp(Math.abs(p.y - drag.p0.y), 30, VIEW_H - 20);
+      } else {
+        s.y = drag.p0.y;
+        s.x = (drag.p0.x + p.x) / 2;
+        s.size = clamp(Math.abs(p.x - drag.p0.x), 30, VIEW_W - 20);
+      }
+      render({ skipSheet: true });
+    }
+    return;
+  }
+
+  if (drag.mode === 'shape-rotate') {
+    const s = shapes.find(x => x.id === drag.id);
+    if (s && !s.locked) {
+      if (!drag.sx || Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true;
+      if (drag.moved) {
+        const deg = Math.atan2(p.y - s.y, p.x - s.x) * 180 / Math.PI + 90;
+        s.angle = ((Math.round(deg) % 360) + 360) % 360;
+        render();
+      }
+    }
+    return;
+  }
+
+  if (drag.mode === 'frame-adjust') {
+    drag.moved = true;
+    const fb = drag.origFb, dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
+    let nMinX = fb.minX, nMaxX = fb.maxX, nMinY = fb.minY, nMaxY = fb.maxY;
+    const k = drag.kind;
+    if (k.includes('l')) nMinX = clamp(fb.minX + dx, 12, fb.maxX - 60);
+    if (k.includes('r')) nMaxX = clamp(fb.maxX + dx, fb.minX + 60, VIEW_W - 12);
+    if (k.includes('t')) nMinY = clamp(fb.minY + dy, 12, fb.maxY - 60);
+    if (k.includes('b')) nMaxY = clamp(fb.maxY + dy, fb.minY + 60, VIEW_H - 12);
+    applyFrameTransform(drag.origShapes, fb, nMinX, nMaxX, nMinY, nMaxY);
+    render({ skipSheet: true });
+    return;
+  }
+
+  if (drag.mode === 'shape-resize') {
+    drag.moved = true;
+    const s = shapes.find(x => x.id === drag.id), o = drag.origShape;
+    if (s && o && !s.locked) {
+      const ang = (o.angle || 0) * Math.PI / 180;
+      const dx = p.x - o.x, dy = p.y - o.y;
+      if (s.type === 'vline') {
+        const proj = -dx * Math.sin(ang) + dy * Math.cos(ang);
+        updateShapeSizeAndValue(s, o.size, o.sizeValue, Math.abs(proj) * 2);
+      } else {
+        const proj = dx * Math.cos(ang) + dy * Math.sin(ang);
+        updateShapeSizeAndValue(s, o.size, o.sizeValue, Math.abs(proj) * 2);
+      }
+      snapShapeToSameSize(s);
+      applyClamp(s);
+      render();
+    }
+    return;
+  }
+
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
+  if (drag.moved && drag.id && !activeTool) {
+    const s = shapes.find(x => x.id === drag.id);
+    if (s && !s.locked) {
+      const nx = drag.ox + (p.x - drag.p0.x), ny = drag.oy + (p.y - drag.p0.y);
+      if ((s.trackSize === 12) && !isPointInsideSize14Box(nx, ny)) return;
+      s.x = nx; s.y = ny;
+      snapShapeToSameSize(s);
+      applyClamp(s);
+      render({ skipSheet: true });
+    }
+  }
+}
+
+function onSvgPointerUp(e) {
+  window.removeEventListener('pointermove', onSvgPointerMove); window.removeEventListener('pointerup', onSvgPointerUp); window.removeEventListener('pointercancel', onSvgPointerUp);
+  if (!drag) return;
+  const d = drag; drag = null;
+
+  if (d.mode === 'draw-shape') {
+    const s = shapes.find(x => x.id === d.id);
+    if (s) {
+      if (!d.moved) s.size = TOOL_DEFS[s.type]?.defaultSize || 260;
+      snapShapeToSameSize(s);
+      applyClamp(s);
+      commit();
+      render();
+      showToast(`${toolLabel(s.type)} (Size ${s.trackSize}) added`);
+    }
+    return;
+  }
+
+  if (d.mode === 'shape-rotate') {
+    const s = shapes.find(x => x.id === d.id);
+    if (s && !s.locked) {
+      if (!d.moved) s.angle = ((s.angle || 0) + 15) % 360;
+      commit();
+      render();
+      showToast(`Rotated: ${Math.round(s.angle || 0)}°`);
+    }
+    return;
+  }
+
+  if (d.mode === 'frame-adjust' || d.mode === 'shape-resize') {
+    if (d.moved) { commit(); render(); showToast(d.mode === 'frame-adjust' ? 'Whole frame adjusted!' : 'Size updated!'); }
+    return;
+  }
+  if (d.moved) {
+    const s = shapes.find(x => x.id === d.id);
+    if (s && !s.locked) { commit(); render({ skipSheet: true }); }
+    return;
+  }
+  handleCanvasTap(toLocal(e));
+}
+
+function handleCanvasTap(p) {
+  if (activeTool === 'remove') {
+    const hit = hitTest(p);
+    if (hit) { flushSizeInput(); shapes = shapes.filter(x => x.id !== hit.id); if (selectedId === hit.id) selectedId = null; commit(); render(); showToast('Shape removed'); }
+    else showToast('Tap directly on a shape to remove');
+    return;
+  }
+  if (activeTool === 'adjust' || activeTool === 'rotate') return;
+  const hit = hitTest(p);
+  if (!hit && selectedId) { flushSizeInput(); selectedId = null; render(); }
+}
+
+function getSelected() { return shapes.find(s => s.id === selectedId) || null; }
+function selectShape(id) { selectedId = id; render(); }
+function deselectShape() { flushSizeInput(); selectedId = null; render(); }
+function duplicateSelected() {
+  const s = getSelected(); if (!s) return; flushSizeInput();
+  const copy = JSON.parse(JSON.stringify(getSelected()));
+  copy.id = 's' + Date.now() + Math.random().toString(36).slice(2, 6); copy.x += 34; copy.y += 34; copy.locked = false;
+  applyClamp(copy); shapes.push(copy); selectedId = copy.id; commit(); render();
+}
+function toggleLock() { const s = getSelected(); if (!s) return; flushSizeInput(); s.locked = !s.locked; commit(); render(); }
+function deleteSelected() { const s = getSelected(); if (!s) return; shapes = shapes.filter(x => x.id !== s.id); selectedId = null; commit(); render(); }
+async function clearDrawing() {
+  if (!shapes.length) return showToast('Nothing to clear');
+  const ok = await showDialog({ title: 'Clear Canvas', message: 'Remove all shapes?', okText: 'Clear', danger: true });
+  if (!ok) return; shapes = []; selectedId = null; commit(); render();
+}
+
+function newDesignRecord(name, customerName) {
+  return { id: 'd' + Date.now() + Math.random().toString(36).slice(2, 7), name, customerName: customerName || '', shapes: JSON.parse(JSON.stringify(shapes)), total: formatTotal(shapes), createdAt: Date.now(), updatedAt: Date.now() };
+}
+
+async function saveCurrentDesign() {
+  flushSizeInput();
+  const input = document.getElementById('designNameInput');
+  let name = (input.value || '').trim() || currentDesignName || 'Yu';
+  if (!name) { showToast('Please enter a window name'); input.focus(); return false; }
+  const customerName = (document.getElementById('bpCustomerInput').value || '').trim();
+  const designs = loadDesigns().slice();
+  const conflict = designs.find(d => (d.name || '').toLowerCase() === name.toLowerCase() && d.id !== currentDesignId);
+  let savedRec = null;
+
+  if (conflict && !editorContext.fromProject) {
+    const ok = await showDialog({ title: 'Window Already Exists', message: `Overwrite "${name}"?`, okText: 'Overwrite', danger: true });
+    if (!ok) return false;
+    conflict.shapes = JSON.parse(JSON.stringify(shapes)); conflict.customerName = customerName; conflict.total = formatTotal(shapes); conflict.updatedAt = Date.now();
+    savedRec = conflict;
+    currentDesignId = conflict.id; currentDesignName = conflict.name;
+  } else if (currentDesignId) {
+    const cur = designs.find(d => d.id === currentDesignId);
+    if (cur) {
+      cur.name = name; cur.customerName = customerName; cur.shapes = JSON.parse(JSON.stringify(shapes)); cur.total = formatTotal(shapes); cur.updatedAt = Date.now();
+      savedRec = cur;
+    } else {
+      savedRec = newDesignRecord(name, customerName); designs.unshift(savedRec);
+    }
+    currentDesignId = savedRec.id; currentDesignName = savedRec.name;
+  } else {
+    savedRec = newDesignRecord(name, customerName); designs.unshift(savedRec);
+    currentDesignId = savedRec.id; currentDesignName = savedRec.name;
+  }
+
+  designLibrary = designs;
+  if (editorContext?.fromProject) {
+    const cat = editorContext.category || currentCategory || 'windows';
+    if (!appData.designs) appData.designs = { windows: [], doors: [] };
+    appData.designs[cat] = [JSON.parse(JSON.stringify(savedRec))];
+    await saveProjectData(true);
+    renderProjectDrawingPreview();
+  } else {
+    await persistDesigns(designs);
+  }
+  input.value = name; dirtySinceSave = false;
+  return true;
+}
+
+async function saveDesignClicked() {
+  const ok = await saveCurrentDesign();
+  if (ok) showToast(currentUser && navigator.onLine ? 'Saved to cloud & Saved Windows!' : 'Saved locally (will sync)!');
+}
+
+function startNewDesign(name) {
+  shapes = []; selectedId = null; activeTool = null; currentDesignId = null; currentDesignName = name || 'Yu';
+  document.getElementById('designNameInput').value = name || 'Yu';
+  document.getElementById('bpCustomerInput').value = '';
+  dsHistory = []; histIndex = -1; commit(); dirtySinceSave = false;
+  zoom = 1; applyZoom(); updateToolButtons(); render();
+}
+
+function loadDesignIntoEditor(d) {
+  shapes = JSON.parse(JSON.stringify(d.shapes || []));
+  shapes.forEach(s => {
+    if (typeof s.locked !== 'boolean') s.locked = false;
+    if (typeof s.sizeValue !== 'string') s.sizeValue = (s.sizeValue == null ? '' : String(s.sizeValue));
+    if (!s.sizeUnit) s.sizeUnit = 'inch';
+    if (s.trackSize !== 12 && s.trackSize !== 14) s.trackSize = 14;
+    if (typeof s.angle !== 'number') s.angle = 0;
+  });
+  selectedId = null; activeTool = null; currentDesignId = d.id; currentDesignName = d.name;
+  document.getElementById('designNameInput').value = d.name || 'Yu';
+  document.getElementById('bpCustomerInput').value = d.customerName || '';
+  dsHistory = []; histIndex = -1; commit(); dirtySinceSave = false;
+  zoom = 1; applyZoom(); updateToolButtons(); render();
+}
+
+function openDesign(id) {
+  editorContext = { fromProject: false, category: 'windows' };
+  const d = loadDesigns().find(x => x.id === id);
+  if (!d) return showToast('Window not found');
+  loadDesignIntoEditor(d);
+  openEditorScreen();
+  showToast(`Opened "${d.name}"`);
+}
+
+function previewSVG(d) {
+  const list = d?.shapes || [], content = list.map(s => shapeMarkup(s, true)).join('');
+  return `<svg viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="badgeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#2563eb"/></linearGradient><filter id="badgeGlow"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#38bdf8" flood-opacity="0.7"/></filter></defs><rect width="1000" height="800" fill="#06182f"/>${content}${measureMarkup(list)}</svg>`;
+}
+function fmtDate(ts) { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString([], { day:'2-digit', month:'short' }) + ' ' + d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); }
+
+// SAVED WINDOWS SCREEN
+let swTab = 'window', swMode = 'list';
+async function openSavedWindows() {
+  flushSizeInput(); swTab = 'window'; swMode = 'list';
+  const q = document.getElementById('swSearch'); if (q) q.value = '';
+  screenStack = ['homeScreen', 'savedWindowsScreen']; document.getElementById('fabMenu').style.display = 'none';
+  showScreenByName('savedWindowsScreen'); pushNavHistory('savedWindowsScreen');
+  renderSavedWindows(); await loadFromCloud(false); renderSavedWindows();
+}
+window.swSetTab = (t) => { swTab = t; swMode = 'list'; renderSavedWindows(); };
+window.swOpenRecycle = () => { swMode = 'recycle'; renderSavedWindows(); };
+window.swBackToList = () => { swMode = 'list'; renderSavedWindows(); };
+
+function renderSavedWindows() {
+  const area = document.getElementById('swListArea'); if (!area) return;
+  document.getElementById('swTabWindow').classList.toggle('active', swTab === 'window');
+  document.getElementById('swTabDoor').classList.toggle('active', swTab === 'door');
+  document.getElementById('swRecycleBtn').style.display = (swTab === 'window' && swMode === 'list') ? 'flex' : 'none';
+  if (swTab === 'door') { area.innerHTML = `<div class="sw-coming-soon"><div class="ico">🚪</div><h2>Door designs coming soon</h2><p>Windows are fully supported today.</p></div>`; return; }
+  if (swMode === 'recycle') {
+    const bin = purgeRecycle();
+    area.innerHTML = `<div class="sw-recycle-head"><button class="sw-back-list" onclick="swBackToList()">&larr; Back</button><span>Recycle Bin (${bin.length})</span></div>` +
+      (bin.length ? bin.map(d => `<div class="sw-card"><div class="sw-thumb">${previewSVG(d)}</div><div class="sw-card-info"><div class="sw-card-name">${escapeHtml(d.name)}</div><div class="sw-meta">Deleted ${fmtDate(d.deletedAt)}</div></div><div class="flex flex-col gap-1.5"><button class="sw-mini primary" onclick="swRestore('${d.id}')">Restore</button><button class="sw-mini danger" onclick="swPurge('${d.id}')">Delete</button></div></div>`).join('') : `<div class="sw-empty">Recycle Bin is empty.</div>`);
+    return;
+  }
+  const q = (document.getElementById('swSearch')?.value || '').trim().toLowerCase();
+  const list = loadDesigns().slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).filter(d => !q || (d.name||'').toLowerCase().includes(q) || (d.customerName||'').toLowerCase().includes(q));
+  area.innerHTML = list.length ? list.map(d => `<div class="sw-card" onclick="openDesign('${d.id}')"><div class="sw-thumb">${previewSVG(d)}</div><div class="sw-card-info"><div class="sw-card-name">${escapeHtml(d.name)}</div><div class="sw-meta">🧮 Total: ${escapeHtml(d.total||formatTotal(d.shapes))}</div><div class="sw-meta">${(d.shapes||[]).length} parts · ${fmtDate(d.updatedAt)}</div>${d.customerName?`<div class="sw-meta">👤 ${escapeHtml(d.customerName)}</div>`:''}</div><button class="sw-del" onclick="event.stopPropagation(); swDeleteFlow('${d.id}')">🗑️</button></div>`).join('') : `<div class="sw-empty">No saved windows yet.</div>`;
+}
+async function swDeleteFlow(id) {
+  const designs = loadDesigns(), d = designs.find(x => x.id === id); if (!d) return;
+  const res = await showDialog({ title: 'Delete Window', message: `Move "${d.name}" to Recycle Bin or delete forever?`, okText: 'Delete Forever', danger: true, middleText: 'Recycle Bin' });
+  if (res === true) { await persistDesigns(designs.filter(x => x.id !== id)); showToast('Window deleted'); }
+  else if (res === '__mid__') { const bin = loadRecycle(); d.deletedAt = Date.now(); bin.unshift(d); persistRecycle(bin); await persistDesigns(designs.filter(x => x.id !== id)); showToast('Moved to Recycle Bin'); }
+  renderSavedWindows();
+}
+window.swRestore = async (id) => { const bin = loadRecycle(), d = bin.find(x => x.id === id); if (!d) return; persistRecycle(bin.filter(x => x.id !== id)); delete d.deletedAt; d.updatedAt = Date.now(); const list = loadDesigns(); list.unshift(d); await persistDesigns(list); renderSavedWindows(); };
+window.swPurge = async (id) => { persistRecycle(loadRecycle().filter(x => x.id !== id)); await saveToCloud(false); renderSavedWindows(); };
+
+function createWindow() {
+  const name = document.getElementById('newWindowNameInput').value.trim();
+  if (!name) return showAppAlert('Missing Name', 'Please enter a window name.');
+  closeModal('createWindowModal'); document.getElementById('newWindowNameInput').value = '';
+  editorContext = { fromProject: false, category: 'windows' };
+  startNewDesign(name); openEditorScreen(); showToast(`Window "${name}" created!`);
+}
+
+svg.addEventListener('pointerdown', onSvgPointerDown);
+svg.addEventListener('contextmenu', e => e.preventDefault());
+(function initCanvas() { shapes=[]; dsHistory=[]; histIndex=-1; commit(); dirtySinceSave=false; applyZoom(); render(); updateToolButtons(); })();
+
+// WORKERS & ATTENDANCE
+let activeWorkerId = null, currentCalendarDate = new Date(), selectedTempStatus = 'P', activeDateKey = '';
+function renderWorkersList() {
+  const d = document.getElementById('workerList');
+  d.innerHTML = workers.length ? workers.map(w => `<div class="saved-item" onclick="openWorkerDetails('${w.id}')"><div><div style="color:#1a237e;">👷 ${escapeHtml(w.name)}</div><div style="font-size:13px;color:#555;">📱 ${escapeHtml(w.mobile||'No Mobile')} | 💰 ₹${w.wage}/day</div></div><i class="fas fa-chevron-right text-slate-400"></i></div>`).join('') : "<p style='text-align:center;color:#cbd5e1;margin-top:20px;'>No workers added yet.</p>";
+}
+window.openAttendanceList = async () => { screenStack=['homeScreen','attendanceScreen']; document.getElementById('fabMenu').style.display='none'; showScreenByName('attendanceScreen'); pushNavHistory('attendanceScreen'); renderWorkersList(); await loadFromCloud(false); renderWorkersList(); };
+window.openAddWorkerModal = () => { ['newWorkerName','newWorkerMobile','newWorkerWage'].forEach(i=>document.getElementById(i).value=''); document.getElementById('addWorkerModal').style.display='flex'; };
+window.saveNewWorker = async () => {
+  const n=document.getElementById('newWorkerName').value.trim(), m=document.getElementById('newWorkerMobile').value.trim(), w=parseFloat(document.getElementById('newWorkerWage').value)||0;
+  if (!n) return showAppAlert('Missing Name','Enter worker name.'); if (w<=0) return showAppAlert('Invalid Wage','Enter valid wage.');
+  workers.unshift({ id:'w_'+Date.now(), name:n, mobile:m, wage:w, attendance:{} });
+  pushNotification('attendance','New Worker Added','👷 '+n+' (₹'+w+'/day) attendance list me add hua.','👷');
+  closeModal('addWorkerModal'); await saveToCloud(true); renderWorkersList();
+};
+window.openWorkerDetails = (id) => { activeWorkerId=id; const w=workers.find(x=>x.id===id); if(!w)return; screenStack=['homeScreen','attendanceScreen','workerDetailsScreen']; showScreenByName('workerDetailsScreen'); pushNavHistory('workerDetailsScreen'); document.getElementById('workerNameTitle').innerText=`👷 ${w.name}`; currentCalendarDate=new Date(); renderCalendar(); };
+window.changeMonth = (d) => { currentCalendarDate.setMonth(currentCalendarDate.getMonth()+d); renderCalendar(); };
+function renderCalendar() {
+  const w=workers.find(x=>x.id===activeWorkerId); if(!w)return;
+  const y=currentCalendarDate.getFullYear(), m=currentCalendarDate.getMonth(), mn=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  document.getElementById('currentMonthYear').innerText=`${mn[m]} ${y}`;
+  const fd=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate(), grid=document.getElementById('calendarGrid');
+  let html=''; for(let i=0;i<fd;i++) html+='<div></div>';
+  let pc=0,ac=0,hc=0,adv=0;
+  for(let d=1;d<=dim;d++){
+    const dk=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, rec=w.attendance[dk]||{status:'',advance:0};
+    if(rec.status==='P')pc++; else if(rec.status==='A')ac++; else if(rec.status==='H')hc++; adv+=parseFloat(rec.advance)||0;
+    const bg=rec.status==='P'?'#e8f5e9':(rec.status==='A'?'#ffebee':(rec.status==='H'?'#fff3e0':'#f9fafb')), col=rec.status==='P'?'#2e7d32':(rec.status==='A'?'#c62828':(rec.status==='H'?'#ef6c00':'#333'));
+    html+=`<div onclick="openMarkAttendance('${dk}')" style="background:${bg};color:${col};border:1px solid #ddd;border-radius:6px;padding:6px 2px;text-align:center;cursor:pointer;min-height:48px;"><div style="font-size:13px;font-weight:bold;">${d}</div><div style="font-size:11px;font-weight:bold;">${rec.status||''}</div>${rec.advance>0?`<div style="font-size:9px;color:#d32f2f;">₹${rec.advance}</div>`:''}</div>`;
+  }
+  grid.innerHTML=html;
+  const earn=(pc*w.wage)+(hc*w.wage*0.5), net=earn-adv;
+  document.getElementById('sumPresent').innerText=pc; document.getElementById('sumAbsent').innerText=ac; document.getElementById('sumHalf').innerText=hc;
+  document.getElementById('sumWage').innerText=w.wage; document.getElementById('sumEarning').innerText=earn; document.getElementById('sumAdvance').innerText=adv;
+  document.getElementById('sumNetPayable').innerText=net;
+}
+window.openMarkAttendance = (dk) => { activeDateKey=dk; const w=workers.find(x=>x.id===activeWorkerId), r=w.attendance[dk]||{status:'P',advance:'',remark:''}; document.getElementById('markDateTitle').innerText=`Attendance (${dk})`; document.getElementById('dailyAdvance').value=r.advance||''; document.getElementById('dailyRemark').value=r.remark||''; setAttendanceStatus(r.status||'P'); document.getElementById('markAttendanceModal').style.display='flex'; };
+window.setAttendanceStatus = (st) => { selectedTempStatus=st; ['P','A','H'].forEach(k=>{ const b=document.getElementById('btnStatus'+k); b.style.background=(k===st)?(k==='P'?'#2e7d32':(k==='A'?'#c62828':'#ff9800')):'#fff'; b.style.color=(k===st)?'#fff':(k==='P'?'#2e7d32':(k==='A'?'#c62828':'#ff9800')); }); };
+window.saveDailyAttendance = async () => { const w=workers.find(x=>x.id===activeWorkerId); const dAdv=parseFloat(document.getElementById('dailyAdvance').value)||0; w.attendance[activeDateKey]={status:selectedTempStatus,advance:dAdv,remark:document.getElementById('dailyRemark').value.trim()}; const stTxt=selectedTempStatus==='P'?'Present':(selectedTempStatus==='A'?'Absent':'Half Day'); pushNotification(selectedTempStatus!=='P'&&dAdv>0?'advance':'attendance','Attendance Update','👷 '+w.name+' — '+stTxt+' ('+activeDateKey+')'+(dAdv>0?' | Advance ₹'+dAdv:'')+(document.getElementById('dailyRemark').value.trim()?' | '+document.getElementById('dailyRemark').value.trim():''),'👷'); closeModal('markAttendanceModal'); await saveToCloud(true); renderCalendar(); };
+window.openEditWageModal = () => { document.getElementById('editWorkerWageInput').value=workers.find(x=>x.id===activeWorkerId).wage; document.getElementById('editWageModal').style.display='flex'; };
+window.saveEditedWage = async () => { const nw=parseFloat(document.getElementById('editWorkerWageInput').value); if(!nw||nw<=0)return showAppAlert('Invalid Wage','Enter valid wage.'); const _w=workers.find(x=>x.id===activeWorkerId); _w.wage=nw; pushNotification('attendance','Wage Updated','💰 '+_w.name+' ka daily wage ab ₹'+nw+'/day hai.','💰'); closeModal('editWageModal'); await saveToCloud(true); renderCalendar(); };
+window.shareWorkerSummaryWA = () => {
+  const w=workers.find(x=>x.id===activeWorkerId); if(!w?.mobile)return showAppAlert('No Mobile','Worker mobile not set.');
+  let cm=w.mobile.replace(/\D/g,''); if(cm.length===10)cm='91'+cm;
+  const msg=`Hello ${w.name},
+Attendance (${document.getElementById('currentMonthYear').innerText}):
+Present: ${document.getElementById('sumPresent').innerText} | Half: ${document.getElementById('sumHalf').innerText}
+Earning: ₹${document.getElementById('sumEarning').innerText}
+Advance: ₹${document.getElementById('sumAdvance').innerText}
+*Net Payable: ₹${document.getElementById('sumNetPayable').innerText}*`;
+  window.location.href=`whatsapp://send?phone=${cm}&text=${encodeURIComponent(msg)}`;
+};
+
+/* =========================================================================
+   NOTIFICATIONS + MESSAGES + WORKER APP LINK (shared via Firebase wds_shared)
+   ========================================================================= */
+const SHARED_BASE = 'wds_shared';
+let notifications = (() => { try { const a = JSON.parse(localStorage.getItem('wds_notifications') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+let notifSettings = (() => { try { const s = JSON.parse(localStorage.getItem('wds_notif_settings') || 'null'); return s && typeof s === 'object' ? s : { browser: true, attendance: true, advance: true, payments: true, projects: true, messages: true }; } catch (e) { return { browser: true, attendance: true, advance: true, payments: true, projects: true, messages: true }; } })();
+let sharedMsgs = [], msgActiveWorker = null, _sharedUnsubs = [];
+let processedReqs = (() => { try { const a = JSON.parse(localStorage.getItem('wds_processed_reqs') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+
+function getCompanyId() { let c = localStorage.getItem('wds_company_id'); if (!c) { c = 'c_' + Date.now() + Math.random().toString(36).slice(2, 6); localStorage.setItem('wds_company_id', c); } return c; }
+function getCompanyCode() { let c = localStorage.getItem('wds_company_code'); if (!c) { c = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('wds_company_code', c); } return c; }
+
+function updateNotifBadge() {
+  const unread = notifications.filter(n => !n.read).length;
+  ['notifBadge'].forEach(id => { const el = document.getElementById(id); if (!el) return; el.innerText = unread > 99 ? '99+' : unread; el.style.display = unread > 0 ? 'flex' : 'none'; });
+}
+window.openNotifications = () => { renderNotificationsList(); document.getElementById('notificationsModal').style.display = 'flex'; };
+function renderNotificationsList() {
+  const d = document.getElementById('notificationsList'); if (!d) return;
+  document.getElementById('notifModalCount').innerText = notifications.length ? '(' + notifications.length + ')' : '';
+  d.innerHTML = notifications.length ? notifications.map(n => `
+    <div style="text-align:left;background:${n.read ? '#f8fafc' : '#eef4ff'};border:1px solid #dbe4f0;border-radius:12px;padding:12px 14px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+        <span style="font-weight:700;font-size:14.5px;color:#1a237e;">${n.icon || '🔔'} ${escapeHtml(n.title)}</span>
+        <span style="font-size:10.5px;color:#8896aa;white-space:nowrap;">${fmtDate(n.at)}</span>
+      </div>
+      <div style="font-size:13px;color:#445;margin-top:4px;line-height:1.45;">${escapeHtml(n.body || '')}</div>
+    </div>`).join('') : '<p style="text-align:center;color:#8896aa;padding:20px 10px;">No notifications yet.</p>';
+}
+window.markAllNotifsRead = () => { notifications.forEach(n => n.read = true); localStorage.setItem('wds_notifications', JSON.stringify(notifications)); updateNotifBadge(); renderNotificationsList(); };
+window.clearAllNotifs = () => { notifications = []; localStorage.setItem('wds_notifications', '[]'); updateNotifBadge(); renderNotificationsList(); };
+
+function addNotifItem(n) {
+  if (!n || !n.id || notifications.some(x => x.id === n.id)) return;
+  notifications.unshift(n); if (notifications.length > 150) notifications.length = 150;
+  localStorage.setItem('wds_notifications', JSON.stringify(notifications));
+  updateNotifBadge();
+  if (notifSettings.browser && typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) { try { new Notification(n.title, { body: n.body || '' }); } catch (e) {} }
+  const cur = screenStack[screenStack.length - 1];
+  if (cur === 'settingsScreen' || document.getElementById('notificationsModal')?.style.display === 'flex') renderNotificationsList();
+}
+window.pushNotification = (type, title, body, icon) => {
+  const catOn = { attendance: notifSettings.attendance, advance: notifSettings.advance, payments: notifSettings.payments, projects: notifSettings.projects, message: notifSettings.messages }[type];
+  if (catOn === false) return;
+  addNotifItem({ id: 'n_' + Date.now() + Math.random().toString(36).slice(2, 5), type, title, body: body || '', icon: icon || '🔔', at: Date.now(), read: false });
+};
+
+/* ---- Shared board (owner <-> worker app) ---- */
+async function sharedGetItems(docId) { try { const s = await db.collection(SHARED_BASE).doc(docId).get(); return (s.data()?.items) || []; } catch (e) { return []; } }
+async function sharedSetItems(docId, items) { try { await db.collection(SHARED_BASE).doc(docId).set({ items: items.slice(0, 200), updatedAt: Date.now() }); return true; } catch (e) { return false; } }
+async function removeSharedItem(docId, id) { const items = (await sharedGetItems(docId)).filter(x => x.id !== id); await sharedSetItems(docId, items); }
+async function publishSharedWorkers() {
+  if (!currentUser || !navigator.onLine) return;
+  try {
+    const cid = getCompanyId();
+    await db.collection(SHARED_BASE).doc(cid + '_workers').set({
+      items: workers.map(w => ({ id: w.id, name: w.name, mobile: w.mobile || '', wage: w.wage || 0, attendance: w.attendance || {} })),
+      code: getCompanyCode(), company: (currentUser.displayName || 'Company'), updatedAt: Date.now()
+    });
+  } catch (e) {
+    console.warn('publishSharedWorkers failed:', e && e.code, e && e.message);
+    if ((e && e.code === 'permission-denied') || /insufficient permissions/i.test(e && e.message || '')) {
+      showToast('⚠️ Worker App sync fail — Firebase rules me wds_shared allow karein');
+    }
+  }
+}
+function stopSharedListeners() { _sharedUnsubs.forEach(u => { try { u(); } catch (e) {} }); _sharedUnsubs = []; }
+function listenSharedBoard() {
+  stopSharedListeners();
+  if (!currentUser) return;
+  const cid = getCompanyId();
+  _sharedUnsubs.push(db.collection(SHARED_BASE).doc(cid + '_requests').onSnapshot(snap => {
+    const items = (snap.data()?.items) || [];
+    items.forEach(it => handleWorkerRequest(cid, it));
+  }, () => {}));
+  _sharedUnsubs.push(db.collection(SHARED_BASE).doc(cid + '_messages').onSnapshot(snap => {
+    sharedMsgs = (snap.data()?.items) || [];
+    if (document.getElementById('messagesModal')?.style.display === 'flex') renderMessagesThread();
+  }, () => {}));
+}
+async function handleWorkerRequest(cid, it) {
+  if (!it || !it.id || processedReqs.includes(it.id)) return;
+  processedReqs.unshift(it.id); processedReqs = processedReqs.slice(0, 300);
+  localStorage.setItem('wds_processed_reqs', JSON.stringify(processedReqs));
+  if (it.kind === 'attendance') {
+    const w = workers.find(x => x.id === it.workerId);
+    if (w) {
+      w.attendance = w.attendance || {};
+      w.attendance[it.dateKey] = { status: it.status, advance: parseFloat(it.advance) || 0, remark: it.remark || '' };
+      await saveToCloud(false);
+      if (document.getElementById('workerDetailsScreen').style.display === 'block' && activeWorkerId === w.id) renderCalendar();
+      if (document.getElementById('attendanceScreen').style.display === 'block') renderWorkersList();
+    }
+    const stTxt = it.status === 'P' ? 'Present' : (it.status === 'A' ? 'Absent' : 'Half Day');
+    addNotifItem({ id: it.id, type: (parseFloat(it.advance) > 0 ? 'advance' : 'attendance'), icon: '👷', title: it.workerName + ' — ' + stTxt, body: it.dateKey + (parseFloat(it.advance) > 0 ? ' | Advance ₹' + it.advance : '') + (it.remark ? ' | ' + it.remark : '') + ' (Worker App se)', at: it.at || Date.now(), read: false });
+    showToast('👷 ' + it.workerName + ' — ' + stTxt);
+  } else if (it.kind === 'message') {
+    addNotifItem({ id: it.id, type: 'message', icon: '💬', title: 'Message from ' + (it.workerName || 'Worker'), body: it.text || '', at: it.at || Date.now(), read: false });
+    showToast('💬 ' + (it.workerName || 'Worker') + ': ' + (it.text || ''));
+  }
+  removeSharedItem(cid + '_requests', it.id);
+}
+
+/* ---- Owner messages ---- */
+window.openMessages = () => { renderMessagesThread(); document.getElementById('messagesModal').style.display = 'flex'; };
+window.setMsgWorker = (id) => { msgActiveWorker = id; renderMessagesThread(); };
+function renderMessagesThread() {
+  const bar = document.getElementById('msgWorkerBar'); if (!bar) return;
+  if (!msgActiveWorker && workers.length) msgActiveWorker = workers[0].id;
+  bar.innerHTML = workers.map(w => `<button class="msg-chip ${msgActiveWorker === w.id ? 'active' : ''}" onclick="setMsgWorker('${w.id}')">${escapeHtml(w.name)}</button>`).join('') || '<span style="color:#9fb6d0;font-size:12px;">No workers yet — Attendance me worker add karein.</span>';
+  const w = workers.find(x => x.id === msgActiveWorker);
+  document.getElementById('msgThreadTitle').innerText = w ? '💬 ' + w.name : '💬 Messages';
+  const th = document.getElementById('msgThread');
+  const list = sharedMsgs.filter(m => m.workerId === msgActiveWorker).sort((a, b) => a.at - b.at);
+  th.innerHTML = list.length ? list.map(m => `<div style="max-width:80%;${m.from === 'owner' ? 'margin-left:auto;background:#1d4fa3;' : 'background:#23405f;'}color:#fff;padding:9px 12px;border-radius:12px;margin-bottom:6px;font-size:13.5px;white-space:pre-wrap;word-break:break-word;">${escapeHtml(m.text || '')}<div style="font-size:9.5px;opacity:.65;margin-top:3px;text-align:right;">${m.from === 'owner' ? 'You' : '👷 ' + escapeHtml(m.workerName || 'Worker')} · ${fmtDate(m.at)}</div></div>`).join('') : '<p style="text-align:center;color:#9fb6d0;font-size:12.5px;padding:16px 6px;">No messages yet.</p>';
+  th.scrollTop = th.scrollHeight;
+  const wb = document.getElementById('msgWhatsAppBtn');
+  if (w && w.mobile) { wb.style.display = 'inline-block'; let cm = w.mobile.replace(/\D/g, ''); if (cm.length === 10) cm = '91' + cm; wb.onclick = () => { window.location.href = `whatsapp://send?phone=${cm}`; }; }
+  else wb.style.display = 'none';
+}
+window.sendOwnerMessage = async () => {
+  const inp = document.getElementById('msgInput'), text = inp.value.trim();
+  if (!text || !msgActiveWorker) return;
+  const w = workers.find(x => x.id === msgActiveWorker);
+  const m = { id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), kind: 'message', from: 'owner', workerId: msgActiveWorker, workerName: w ? w.name : '', text, at: Date.now() };
+  sharedMsgs.push(m);
+  const ok = await sharedSetItems(getCompanyId() + '_messages', sharedMsgs);
+  if (!ok) { sharedMsgs = sharedMsgs.filter(x => x.id !== m.id); showToast('Offline — message not sent'); return; }
+  inp.value = ''; renderMessagesThread();
+  addNotifItem({ id: 'o' + m.id, type: 'message', icon: '📤', title: 'Message sent to ' + (w ? w.name : ''), body: text, at: m.at, read: true });
+};
+
+updateNotifBadge();
+</script>
+</body>
+</html>
